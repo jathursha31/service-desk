@@ -124,7 +124,7 @@ export function Empty({ children, icon = 'inbox' }) {
   );
 }
 
-const AVATAR_HUES = [250, 280, 200, 330, 160, 20, 220, 300];
+const AVATAR_HUES = [155, 38, 200, 310, 172, 14, 75, 28]; // emerald, brass, petrol, plum, teal, brick, olive, amber
 /** Initials in a colour chosen from the name, so each person keeps the same colour. */
 export function Avatar({ name = '?', size = 32 }) {
   const initials = name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();

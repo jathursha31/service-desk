@@ -17,7 +17,7 @@ function celebrate() {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   const box = document.createElement('div');
   box.className = 'confetti';
-  const colors = ['#7c5cff', '#22d3ee', '#10b981', '#f59e0b', '#ff6b9a', '#3b82f6'];
+  const colors = ['#14553f', '#c9a24a', '#1f8a5b', '#e9d29a', '#b8893a', '#2f7ea1'];
   for (let i = 0; i < 90; i++) {
     const p = document.createElement('i');
     p.style.left = `${Math.random() * 100}%`;

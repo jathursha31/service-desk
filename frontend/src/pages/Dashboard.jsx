@@ -8,8 +8,8 @@ import Icon from '../components/Icon.jsx';
 
 const STATUSES = ['OPEN', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CANCELLED'];
 const PRIORITIES = ['URGENT', 'HIGH', 'MEDIUM', 'LOW'];
-export const STATUS_COLOR = { OPEN: '#3b82f6', ASSIGNED: '#8b5cf6', IN_PROGRESS: '#f59e0b', RESOLVED: '#10b981', CANCELLED: '#94a3b8' };
-const PRIO_COLOR = { URGENT: '#ef4444', HIGH: '#f59e0b', MEDIUM: '#3b82f6', LOW: '#94a3b8' };
+export const STATUS_COLOR = { OPEN: '#2f7ea1', ASSIGNED: '#8a5a83', IN_PROGRESS: '#c98a1b', RESOLVED: '#1f8a5b', CANCELLED: '#9a948a' };
+const PRIO_COLOR = { URGENT: '#c0412b', HIGH: '#c98a1b', MEDIUM: '#2f7ea1', LOW: '#a8a29e' };
 
 /** True one frame after mount, so CSS transitions animate from their start values. */
 function useMounted() {
@@ -36,7 +36,7 @@ export default function Dashboard() {
         <div className="hero-orb" />
         <div className="hero-inner">
           <div>
-            <div className="eyebrow" style={{ color: 'rgba(255,255,255,.8)' }}><Icon name="sparkles" size={14} /> {isManager ? 'Team overview' : 'Your workspace'}</div>
+            <div className="eyebrow" style={{ color: '#e9d29a' }}><Icon name="sparkles" size={14} /> {isManager ? 'Team overview' : 'Your workspace'}</div>
             <h1>{isManager ? 'Here’s how the team is doing' : `Ready when you are, ${user.name.split(' ')[0]}`}</h1>
             <p>{isManager ? 'Live counts across every service request, customer and technician.' : 'Requests assigned to you or logged by you, at a glance.'}</p>
           </div>
@@ -49,11 +49,11 @@ export default function Dashboard() {
       </section>
 
       <section className="kpis stagger">
-        <Kpi label="Total requests" value={t.requests} icon="requests" color="#7c5cff" to="/requests" />
-        <Kpi label="Active" value={t.active} icon="zap" color="#3b82f6" to="/requests?status=OPEN,ASSIGNED,IN_PROGRESS" />
-        <Kpi label="Waiting for assignment" value={t.unassigned} icon="inbox" color="#f59e0b" to="/requests?status=OPEN" />
-        <Kpi label="Past preferred date" value={t.overdue} icon="clock" color="#ef4444" to="/requests?status=OPEN,ASSIGNED,IN_PROGRESS&sort=preferredDate" />
-        {isManager && <Kpi label="Customers" value={t.customers} icon="customers" color="#10b981" to="/customers" />}
+        <Kpi label="Total requests" value={t.requests} icon="requests" color="#14553f" to="/requests" />
+        <Kpi label="Active" value={t.active} icon="zap" color="#2f7ea1" to="/requests?status=OPEN,ASSIGNED,IN_PROGRESS" />
+        <Kpi label="Waiting for assignment" value={t.unassigned} icon="inbox" color="#b8893a" to="/requests?status=OPEN" />
+        <Kpi label="Past preferred date" value={t.overdue} icon="clock" color="#c0412b" to="/requests?status=OPEN,ASSIGNED,IN_PROGRESS&sort=preferredDate" />
+        {isManager && <Kpi label="Customers" value={t.customers} icon="customers" color="#1f8a5b" to="/customers" />}
       </section>
 
       <section className="grid-2">
@@ -248,26 +248,26 @@ function Workload({ rows }) {
 }
 
 const ACTION_STYLE = {
-  REQUEST_CREATED: ['plus', '#3b82f6'],
-  REQUEST_ASSIGNED: ['userPlus', '#8b5cf6'],
-  REQUEST_REASSIGNED: ['userPlus', '#a855f7'],
-  REQUEST_UPDATED: ['edit', '#64748b'],
-  NOTE_ADDED: ['message', '#0ea5e9'],
-  CUSTOMER_CREATED: ['user', '#10b981'],
-  CUSTOMER_UPDATED: ['edit', '#64748b'],
-  CUSTOMER_DELETED: ['trash', '#ef4444'],
-  ADDRESS_ADDED: ['mapPin', '#14b8a6'],
-  ADDRESS_UPDATED: ['mapPin', '#64748b'],
-  ADDRESS_REMOVED: ['mapPin', '#ef4444'],
+  REQUEST_CREATED: ['plus', '#2f7ea1'],
+  REQUEST_ASSIGNED: ['userPlus', '#8a5a83'],
+  REQUEST_REASSIGNED: ['userPlus', '#a0708f'],
+  REQUEST_UPDATED: ['edit', '#857d6c'],
+  NOTE_ADDED: ['message', '#3d8f9e'],
+  CUSTOMER_CREATED: ['user', '#1f8a5b'],
+  CUSTOMER_UPDATED: ['edit', '#857d6c'],
+  CUSTOMER_DELETED: ['trash', '#c0412b'],
+  ADDRESS_ADDED: ['mapPin', '#2a8a73'],
+  ADDRESS_UPDATED: ['mapPin', '#857d6c'],
+  ADDRESS_REMOVED: ['mapPin', '#c0412b'],
 };
-const statusStyle = (to) => ({ IN_PROGRESS: ['play', STATUS_COLOR.IN_PROGRESS], RESOLVED: ['check', STATUS_COLOR.RESOLVED], CANCELLED: ['ban', STATUS_COLOR.CANCELLED] })[to] || ['activity', '#7c5cff'];
+const statusStyle = (to) => ({ IN_PROGRESS: ['play', STATUS_COLOR.IN_PROGRESS], RESOLVED: ['check', STATUS_COLOR.RESOLVED], CANCELLED: ['ban', STATUS_COLOR.CANCELLED] })[to] || ['activity', '#b8893a'];
 
 export function ActivityList({ items, compact }) {
   if (!items.length) return <p className="muted">No activity yet.</p>;
   return (
     <ul className={`timeline ${compact ? 'compact' : ''}`}>
       {items.map((a) => {
-        const [icon, color] = a.action === 'STATUS_CHANGED' ? statusStyle(a.toStatus) : ACTION_STYLE[a.action] || ['activity', '#7c5cff'];
+        const [icon, color] = a.action === 'STATUS_CHANGED' ? statusStyle(a.toStatus) : ACTION_STYLE[a.action] || ['activity', '#b8893a'];
         return (
           <li key={a.id}>
             <span className="tl-dot" style={{ '--c': color }}><Icon name={icon} size={16} strokeWidth={2.4} /></span>

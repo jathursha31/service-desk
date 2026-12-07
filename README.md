@@ -92,7 +92,7 @@ These are demo-only accounts created by the seed script. They are not secrets.
 **Dashboard** — counts by status, by priority (total and active), a status × priority matrix, unassigned and overdue counts, staff workload and recent activity. Staff see figures for their own work only.
 
 **Premium interface**
-- "Aurora glass" design: frosted surfaces over slowly drifting gradient light, a custom font and icon set, and full **light / dark themes** (remembered per browser).
+- "Emerald & brass" design: deep forest-green and warm gold on an ivory (light) or near-black green (dark) canvas, an editorial serif (Fraunces) for headings with Manrope for body text, a custom icon set, frosted surfaces over slowly drifting light, and full **light / dark themes** (remembered per browser).
 - **Command palette** — `Ctrl/⌘ + K` anywhere to jump to any request, customer or page, with keyboard navigation.
 - Motion everywhere, all CSS/SVG with no animation library: page transitions, staggered cards and rows, count-up numbers, an animated status donut (hover a slice to focus it), shimmering priority bars, a status × priority heatmap, a glowing lifecycle stepper, button ripples, skeleton loaders, slide-in toasts after every action, and a confetti burst when a request is resolved.
 - Respects `prefers-reduced-motion`; works down to phone width with a slide-out menu.

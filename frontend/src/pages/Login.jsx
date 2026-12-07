@@ -47,15 +47,15 @@ export default function Login() {
         </div>
         <div className="float-stack" aria-hidden="true">
           <div className="float-card">
-            <span className="fc-icon" style={{ background: '#3b82f6' }}><Icon name="inbox" /></span>
+            <span className="fc-icon" style={{ background: '#2f7ea1' }}><Icon name="inbox" /></span>
             <div><strong>SR-00019 · Fridge alarm</strong><span>New request · Urgent</span></div>
           </div>
           <div className="float-card">
-            <span className="fc-icon" style={{ background: '#8b5cf6' }}><Icon name="userPlus" /></span>
+            <span className="fc-icon" style={{ background: '#b8893a' }}><Icon name="userPlus" /></span>
             <div><strong>Assigned to Nimal Silva</strong><span>by Maya Fernando · just now</span></div>
           </div>
           <div className="float-card">
-            <span className="fc-icon" style={{ background: '#10b981' }}><Icon name="check" strokeWidth={3} /></span>
+            <span className="fc-icon" style={{ background: '#1f8a5b' }}><Icon name="check" strokeWidth={3} /></span>
             <div><strong>Resolved in 2h 14m</strong><span>Replaced door sensor</span></div>
           </div>
         </div>

@@ -8,6 +8,8 @@ const PAGES = [
   { label: 'Dashboard', to: '/', icon: 'dashboard' },
   { label: 'Service requests', to: '/requests', icon: 'requests' },
   { label: 'New service request', to: '/requests/new', icon: 'plus' },
+  { label: 'Workflow board', to: '/board', icon: 'board' },
+  { label: 'Appointment calendar', to: '/calendar', icon: 'calendar' },
   { label: 'Customers', to: '/customers', icon: 'customers' },
   { label: 'New customer', to: '/customers/new', icon: 'userPlus' },
   { label: 'Activity history', to: '/activity', icon: 'activity' },

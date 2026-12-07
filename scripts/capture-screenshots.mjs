@@ -122,6 +122,11 @@ try {
   await send('Input.insertText', { text: 'bak' });
   await sleep(900);
   await shot('14-command-palette', false);
+  // Kanban board and calendar
+  await go('/board');
+  await shot('17-board');
+  await go('/calendar');
+  await shot('18-calendar');
   // Dark theme
   await evaluate("localStorage.setItem('sd_theme', 'dark')");
   await go('/');
@@ -135,11 +140,18 @@ try {
   await shot('11-dashboard-staff');
   await go('/requests/5');
   await shot('12-staff-forbidden-request', false);
+  // Staff notification bell (managers' changes to their requests)
+  await go('/');
+  await evaluate("document.querySelector('.notif-btn').click()");
+  await sleep(700);
+  await shot('19-notifications', false);
 
   await setViewport(390, 844, true);
   await loginAs('manager@demo.test', 'Manager@123');
   await go('/');
   await shot('13-mobile-dashboard', false);
+  await go('/calendar');
+  await shot('20-mobile-calendar', false);
 } finally {
   ws.close();
   browser.kill();

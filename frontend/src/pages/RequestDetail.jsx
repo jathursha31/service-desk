@@ -13,7 +13,7 @@ const FLOW_ICON = { OPEN: 'inbox', ASSIGNED: 'userPlus', IN_PROGRESS: 'play', RE
 const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'URGENT'];
 
 /** A short burst of confetti; skipped when the user prefers reduced motion. */
-function celebrate() {
+export function celebrate() {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   const box = document.createElement('div');
   box.className = 'confetti';
@@ -173,7 +173,7 @@ export default function RequestDetail() {
   );
 }
 
-function AssignDialog({ r, onClose, run, error }) {
+export function AssignDialog({ r, onClose, run, error }) {
   const staff = useLoad(() => api('/users', { query: { role: 'STAFF' } }), []);
   const [assigneeId, setAssigneeId] = useState('');
   const [note, setNote] = useState('');
@@ -213,7 +213,7 @@ const STATUS_DIALOG = {
   cancel: { title: 'Cancel request', icon: 'ban', toast: 'Request cancelled', status: 'CANCELLED', noteLabel: 'Reason for cancelling', button: 'Cancel request', cls: 'btn-danger', required: true },
 };
 
-function StatusDialog({ kind, r, onClose, run, error }) {
+export function StatusDialog({ kind, r, onClose, run, error }) {
   const cfg = STATUS_DIALOG[kind];
   const [note, setNote] = useState('');
   const submit = (e) => {

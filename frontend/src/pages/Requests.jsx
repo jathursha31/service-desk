@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { api } from '../lib/api.js';
+import { api, download } from '../lib/api.js';
+import { useToast } from '../components/Toast.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { fmtDate, label, todayIso, useLoad } from '../lib/hooks.js';
 import { Avatar, Empty, ErrorBanner, Pagination, PriorityBadge, Skeleton, StatusBadge } from '../components/ui.jsx';
@@ -23,6 +24,20 @@ export default function Requests() {
     page: Number(params.get('page') || 1),
   };
   const [term, setTerm] = useState(q.search);
+  const toast = useToast();
+  const [exporting, setExporting] = useState(false);
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      const { page: _p, ...filters } = q;
+      await download('/requests/export.csv', { query: filters });
+      toast('CSV export downloaded');
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const update = (patch) => {
     const next = new URLSearchParams(params);
@@ -58,7 +73,11 @@ export default function Requests() {
           <h1>Service requests</h1>
           <p className="muted">{isManager ? 'Every request across the team.' : 'Requests assigned to you or logged by you.'}</p>
         </div>
-        <Link className="btn btn-primary" to="/requests/new"><Icon name="plus" size={16} strokeWidth={2.5} /> New request</Link>
+        <div className="row">
+          <button className="btn" onClick={exportCsv} disabled={exporting}>{exporting ? <span className="spinner dark" /> : <Icon name="download" size={15} />} Export CSV</button>
+          <Link className="btn" to="/board"><Icon name="board" size={15} /> Board</Link>
+          <Link className="btn btn-primary" to="/requests/new"><Icon name="plus" size={16} strokeWidth={2.5} /> New request</Link>
+        </div>
       </header>
 
       <div className="card">

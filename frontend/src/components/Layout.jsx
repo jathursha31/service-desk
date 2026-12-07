@@ -5,10 +5,13 @@ import { useTheme } from '../lib/theme.js';
 import Icon from './Icon.jsx';
 import { Avatar } from './ui.jsx';
 import CommandPalette from './CommandPalette.jsx';
+import Notifications from './Notifications.jsx';
 
 const NAV = [
   ['/', 'Dashboard', 'dashboard'],
   ['/requests', 'Requests', 'requests'],
+  ['/board', 'Board', 'board'],
+  ['/calendar', 'Calendar', 'calendar'],
   ['/customers', 'Customers', 'customers'],
   ['/activity', 'Activity', 'activity'],
 ];
@@ -117,6 +120,7 @@ export default function Layout() {
             <span>Search anything…</span>
             <kbd>{isMac ? '⌘' : 'Ctrl'} K</kbd>
           </button>
+          <Notifications />
           <button className="btn-close theme-btn" onClick={toggle} aria-label="Toggle theme" title="Toggle theme">
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
           </button>

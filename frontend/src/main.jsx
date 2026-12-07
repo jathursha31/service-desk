@@ -14,6 +14,8 @@ import Requests from './pages/Requests.jsx';
 import RequestForm from './pages/RequestForm.jsx';
 import RequestDetail from './pages/RequestDetail.jsx';
 import Activity from './pages/Activity.jsx';
+import Board from './pages/Board.jsx';
+import Calendar from './pages/Calendar.jsx';
 import './styles.css';
 
 // Apply the saved theme before first paint to avoid a flash.
@@ -50,6 +52,8 @@ function App() {
         <Route path="requests" element={<Requests />} />
         <Route path="requests/new" element={<RequestForm />} />
         <Route path="requests/:id" element={<RequestDetail />} />
+        <Route path="board" element={<Board />} />
+        <Route path="calendar" element={<Calendar />} />
         <Route path="activity" element={<Activity />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

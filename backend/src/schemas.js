@@ -17,15 +17,23 @@ const optionalText = (max = 200) =>
     .nullable()
     .transform((v) => (v ? v : null));
 
+const blankToUndefined = (v) => (v === '' || v === null ? undefined : v);
+
 const id = (label) =>
-  z.coerce
-    .number({ required_error: `${label} is required`, invalid_type_error: `${label} must be a number` })
-    .int(`${label} must be a whole number`)
-    .positive(`${label} is required`);
+  z.preprocess(
+    blankToUndefined,
+    z.coerce
+      .number({ invalid_type_error: `${label} must be a number` })
+      .int(`${label} must be a whole number`)
+      .positive(`${label} is required`)
+      .optional()
+      .refine((v) => v !== undefined, `${label} is required`)
+  );
 
 const isoDate = (label) =>
   z
     .string({ required_error: `${label} is required` })
+    .min(1, `${label} is required`)
     .regex(/^\d{4}-\d{2}-\d{2}$/, `${label} must be a date in YYYY-MM-DD format`)
     .refine((s) => {
       const d = new Date(`${s}T00:00:00Z`);

@@ -35,10 +35,10 @@ Service Desk — lifecycle demo against http://localhost:4000/api
 ✔ Staff cannot delete customers → HTTP 403 (expected 403) FORBIDDEN: Only managers can do this
 
 4. Activity history for SR-00019 (newest first)
-  2026-12-07T14:00:18.530Z  Nimal Silva      STATUS_CHANGED [IN_PROGRESS → RESOLVED]  Resolved: Stable for 2 hours after PSU swap.
-  2026-12-07T14:00:18.519Z  Nimal Silva      NOTE_ADDED  Replaced the router power supply.
-  2026-12-07T14:00:18.513Z  Nimal Silva      STATUS_CHANGED [ASSIGNED → IN_PROGRESS]  Work started
-  2026-12-07T14:00:18.495Z  Maya Fernando    REQUEST_ASSIGNED [OPEN → ASSIGNED]  Assigned to Nimal Silva
-  2026-12-07T14:00:18.487Z  Maya Fernando    REQUEST_CREATED [— → OPEN]  Request SR-00019 created with HIGH priority
+  2026-12-07T14:05:30.403Z  Nimal Silva      STATUS_CHANGED [IN_PROGRESS → RESOLVED]  Resolved: Stable for 2 hours after PSU swap.
+  2026-12-07T14:05:30.384Z  Nimal Silva      NOTE_ADDED  Replaced the router power supply.
+  2026-12-07T14:05:30.372Z  Nimal Silva      STATUS_CHANGED [ASSIGNED → IN_PROGRESS]  Work started
+  2026-12-07T14:05:30.332Z  Maya Fernando    REQUEST_ASSIGNED [OPEN → ASSIGNED]  Assigned to Nimal Silva
+  2026-12-07T14:05:30.306Z  Maya Fernando    REQUEST_CREATED [— → OPEN]  Request SR-00019 created with HIGH priority
 
 All steps behaved as expected.

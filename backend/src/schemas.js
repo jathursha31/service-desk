@@ -1,9 +1,12 @@
 import { z } from 'zod';
+
+// zod 4: `error` receives the issue; input === undefined means the field was not sent.
+const msg = (missing, wrong = missing) => ({ error: (iss) => (iss.input === undefined ? missing : wrong) });
 import { PRIORITIES, STATUSES } from './domain/workflow.js';
 
 const required = (label, max = 200) =>
   z
-    .string({ required_error: `${label} is required`, invalid_type_error: `${label} must be text` })
+    .string(msg(`${label} is required`, `${label} must be text`))
     .trim()
     .min(1, `${label} is required`)
     .max(max, `${label} must be at most ${max} characters`);
@@ -17,22 +20,19 @@ const optionalText = (max = 200) =>
     .nullable()
     .transform((v) => (v ? v : null));
 
-const blankToUndefined = (v) => (v === '' || v === null ? undefined : v);
-
+// Accepts numbers or numeric strings (route params, query strings). Blank counts as missing.
 const id = (label) =>
   z.preprocess(
-    blankToUndefined,
-    z.coerce
-      .number({ invalid_type_error: `${label} must be a number` })
+    (v) => (v === '' || v === null || v === undefined ? undefined : Number(v)),
+    z
+      .number(msg(`${label} is required`, `${label} must be a number`))
       .int(`${label} must be a whole number`)
       .positive(`${label} is required`)
-      .optional()
-      .refine((v) => v !== undefined, `${label} is required`)
   );
 
 const isoDate = (label) =>
   z
-    .string({ required_error: `${label} is required` })
+    .string(msg(`${label} is required`, `${label} must be text`))
     .min(1, `${label} is required`)
     .regex(/^\d{4}-\d{2}-\d{2}$/, `${label} must be a date in YYYY-MM-DD format`)
     .refine((s) => {
@@ -43,7 +43,7 @@ const isoDate = (label) =>
 // ---------- Auth ----------
 export const loginSchema = z.object({
   email: required('Email').email('Email is not valid').toLowerCase(),
-  password: z.string({ required_error: 'Password is required' }).min(1, 'Password is required').max(200),
+  password: z.string(msg('Password is required', 'Password must be text')).min(1, 'Password is required').max(200),
 });
 
 // ---------- Customers ----------
@@ -69,7 +69,7 @@ const customerFields = {
 export const createCustomerSchema = z.object({
   ...customerFields,
   addresses: z
-    .array(addressSchema, { required_error: 'At least one service address is required' })
+    .array(addressSchema, msg('At least one service address is required', 'Addresses must be a list'))
     .min(1, 'At least one service address is required')
     .max(10, 'At most 10 addresses'),
 });
@@ -85,11 +85,7 @@ export const customerQuerySchema = z.object({
 });
 
 // ---------- Requests ----------
-const priority = z.enum(PRIORITIES, {
-  errorMap: (issue) => ({
-    message: issue.code === 'invalid_type' ? 'Priority is required' : `Priority must be one of ${PRIORITIES.join(', ')}`,
-  }),
-});
+const priority = z.enum(PRIORITIES, msg('Priority is required', `Priority must be one of ${PRIORITIES.join(', ')}`));
 
 export const createRequestSchema = z.object({
   customerId: id('Customer'),
@@ -119,7 +115,7 @@ export const assignSchema = z.object({ assigneeId: id('Assignee'), note: optiona
 export const statusSchema = z
   .object({
     status: z.enum(['IN_PROGRESS', 'RESOLVED', 'CANCELLED'], {
-      errorMap: () => ({ message: 'Status must be IN_PROGRESS, RESOLVED or CANCELLED (use /assign to assign)' }),
+      error: 'Status must be IN_PROGRESS, RESOLVED or CANCELLED (use /assign to assign)',
     }),
     note: optionalText(2000),
   })

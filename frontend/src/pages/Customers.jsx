@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { fmtDate, useLoad } from '../lib/hooks.js';
-import { Empty, ErrorBanner, Pagination } from '../components/ui.jsx';
+import { Avatar, Empty, ErrorBanner, Pagination, Skeleton } from '../components/ui.jsx';
+import Icon from '../components/Icon.jsx';
 
 export default function Customers() {
   const [params, setParams] = useSearchParams();
@@ -20,7 +21,6 @@ export default function Customers() {
     setParams(next, { replace: true });
   };
 
-  // Debounced search box
   useEffect(() => {
     const t = setTimeout(() => term !== search && update({ search: term }), 300);
     return () => clearTimeout(t);
@@ -33,19 +33,25 @@ export default function Customers() {
     [search, city, sort, page]
   );
 
+  if (!data && loading) return <Skeleton rows={8} />;
+
   return (
     <>
       <header className="page-head">
         <div>
+          <div className="eyebrow"><Icon name="customers" size={14} /> Directory</div>
           <h1>Customers</h1>
-          <p className="muted">Customer profiles with contact details and service addresses.</p>
+          <p className="muted">{data ? `${data.total} customer${data.total === 1 ? '' : 's'}` : ''} with contact details and service addresses.</p>
         </div>
-        <Link className="btn btn-primary" to="/customers/new">New customer</Link>
+        <Link className="btn btn-primary" to="/customers/new"><Icon name="userPlus" size={16} /> New customer</Link>
       </header>
 
       <div className="card">
         <div className="filters">
-          <input type="search" placeholder="Search name, email, phone, company…" value={term} onChange={(e) => setTerm(e.target.value)} aria-label="Search customers" />
+          <div className="search-box">
+            <Icon name="search" size={16} />
+            <input type="search" placeholder="Search name, email, phone, company…" value={term} onChange={(e) => setTerm(e.target.value)} aria-label="Search customers" />
+          </div>
           <select value={city} onChange={(e) => update({ city: e.target.value })} aria-label="Filter by city">
             <option value="">All cities</option>
             {(cities.data?.data || []).map((c) => <option key={c}>{c}</option>)}
@@ -57,31 +63,39 @@ export default function Customers() {
             <option value="createdAt">Oldest first</option>
           </select>
           {(search || city) && (
-            <button className="btn btn-ghost" onClick={() => { setTerm(''); update({ search: '', city: '' }); }}>Clear</button>
+            <button className="btn btn-ghost" onClick={() => { setTerm(''); update({ search: '', city: '' }); }}><Icon name="x" size={14} /> Clear</button>
           )}
         </div>
 
         <ErrorBanner error={error} />
         {data && (data.data.length === 0 ? (
-          <Empty>No customers match these filters.</Empty>
+          <Empty icon="search">No customers match these filters.</Empty>
         ) : (
           <div className="table-wrap">
-            <table className={`table clickable ${loading ? 'is-loading' : ''}`}>
+            <table className={`table clickable ${loading ? 'is-loading' : ''}`} key={`${search}|${city}|${sort}|${page}`}>
               <thead>
-                <tr><th>Name</th><th>Email</th><th>Phone</th><th>City</th><th className="num">Open requests</th><th>Since</th></tr>
+                <tr><th>Customer</th><th>Contact</th><th>City</th><th className="num">Open requests</th><th>Since</th><th /></tr>
               </thead>
               <tbody>
                 {data.data.map((c) => (
                   <tr key={c.id} onClick={() => navigate(`/customers/${c.id}`)}>
                     <td>
-                      <Link to={`/customers/${c.id}`} onClick={(e) => e.stopPropagation()}>{c.name}</Link>
-                      {c.company && c.company !== c.name && <div className="muted small">{c.company}</div>}
+                      <span className="person">
+                        <Avatar name={c.name} size={36} />
+                        <span>
+                          <Link to={`/customers/${c.id}`} className="cell-title" onClick={(e) => e.stopPropagation()}>{c.name}</Link>
+                          {c.company && c.company !== c.name && <div className="muted small">{c.company}</div>}
+                        </span>
+                      </span>
                     </td>
-                    <td>{c.email}</td>
-                    <td className="nowrap">{c.phone}</td>
-                    <td>{c.primaryCity}</td>
-                    <td className="num">{c.openRequests || <span className="muted">0</span>}</td>
-                    <td className="nowrap">{fmtDate(c.createdAt)}</td>
+                    <td>
+                      <div className="small">{c.email}</div>
+                      <div className="muted small nowrap">{c.phone}</div>
+                    </td>
+                    <td><span className="row" style={{ gap: 6 }}><Icon name="mapPin" size={14} className="muted" />{c.primaryCity}</span></td>
+                    <td className="num">{c.openRequests ? <span className="badge status-OPEN">{c.openRequests}</span> : <span className="muted">—</span>}</td>
+                    <td className="nowrap muted small">{fmtDate(c.createdAt)}</td>
+                    <td className="num"><Icon name="arrowRight" size={16} className="row-arrow" /></td>
                   </tr>
                 ))}
               </tbody>

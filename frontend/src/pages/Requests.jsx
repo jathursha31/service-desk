@@ -3,7 +3,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { fmtDate, label, todayIso, useLoad } from '../lib/hooks.js';
-import { Empty, ErrorBanner, Pagination, PriorityBadge, StatusBadge } from '../components/ui.jsx';
+import { Avatar, Empty, ErrorBanner, Pagination, PriorityBadge, Skeleton, StatusBadge } from '../components/ui.jsx';
+import Icon from '../components/Icon.jsx';
+import { STATUS_COLOR } from './Dashboard.jsx';
 
 const STATUSES = ['OPEN', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CANCELLED'];
 const PRIORITIES = ['URGENT', 'HIGH', 'MEDIUM', 'LOW'];
@@ -46,26 +48,33 @@ export default function Requests() {
     update({ status: [...statusSet].join(',') });
   };
 
+  if (!data && loading) return <Skeleton rows={8} />;
+
   return (
     <>
       <header className="page-head">
         <div>
+          <div className="eyebrow"><Icon name="requests" size={14} /> Work queue</div>
           <h1>Service requests</h1>
-          <p className="muted">{isManager ? 'All requests.' : 'Requests assigned to or created by you.'}</p>
+          <p className="muted">{isManager ? 'Every request across the team.' : 'Requests assigned to you or logged by you.'}</p>
         </div>
-        <Link className="btn btn-primary" to="/requests/new">New request</Link>
+        <Link className="btn btn-primary" to="/requests/new"><Icon name="plus" size={16} strokeWidth={2.5} /> New request</Link>
       </header>
 
       <div className="card">
         <div className="chips" role="group" aria-label="Filter by status">
+          <button className={`chip ${statusSet.size === 0 ? 'on' : ''}`} onClick={() => update({ status: '' })}>All</button>
           {STATUSES.map((s) => (
             <button key={s} className={`chip ${statusSet.has(s) ? 'on' : ''}`} onClick={() => toggleStatus(s)} aria-pressed={statusSet.has(s)}>
-              {label(s)}
+              <span className="dot" style={{ background: STATUS_COLOR[s] }} />{label(s)}
             </button>
           ))}
         </div>
         <div className="filters">
-          <input type="search" placeholder="Search ref, title, customer…" value={term} onChange={(e) => setTerm(e.target.value)} aria-label="Search requests" />
+          <div className="search-box">
+            <Icon name="search" size={16} />
+            <input type="search" placeholder="Search reference, title, customer…" value={term} onChange={(e) => setTerm(e.target.value)} aria-label="Search requests" />
+          </div>
           <select value={q.priority} onChange={(e) => update({ priority: e.target.value })} aria-label="Priority">
             <option value="">Any priority</option>
             {PRIORITIES.map((p) => <option key={p} value={p}>{label(p)}</option>)}
@@ -83,31 +92,34 @@ export default function Requests() {
             <option value="preferredDate">Soonest appointment</option>
           </select>
           {(q.search || q.status || q.priority || q.assignedTo) && (
-            <button className="btn btn-ghost" onClick={() => { setTerm(''); setParams({}, { replace: true }); }}>Clear</button>
+            <button className="btn btn-ghost" onClick={() => { setTerm(''); setParams({}, { replace: true }); }}><Icon name="x" size={14} /> Clear</button>
           )}
         </div>
 
         <ErrorBanner error={error} />
         {data && (data.data.length === 0 ? (
-          <Empty>No requests match these filters.</Empty>
+          <Empty icon="inbox">No requests match these filters.</Empty>
         ) : (
           <div className="table-wrap">
-            <table className={`table clickable ${loading ? 'is-loading' : ''}`}>
+            <table className={`table clickable ${loading ? 'is-loading' : ''}`} key={JSON.stringify(q)}>
               <thead>
-                <tr><th>Ref</th><th>Title</th><th>Customer</th><th>Status</th><th>Priority</th><th>Assignee</th><th>Preferred date</th></tr>
+                <tr><th>Ref</th><th>Request</th><th>Customer</th><th>Status</th><th>Priority</th><th>Assignee</th><th>Appointment</th><th /></tr>
               </thead>
               <tbody>
                 {data.data.map((r) => {
                   const late = r.preferredDate < today && !['RESOLVED', 'CANCELLED'].includes(r.status);
                   return (
                     <tr key={r.id} onClick={() => navigate(`/requests/${r.id}`)}>
-                      <td className="nowrap"><Link to={`/requests/${r.id}`} onClick={(e) => e.stopPropagation()}>{r.reference}</Link></td>
-                      <td>{r.title}<div className="muted small">{r.category.name}</div></td>
+                      <td className="nowrap"><Link to={`/requests/${r.id}`} className="ref" onClick={(e) => e.stopPropagation()}>{r.reference}</Link></td>
+                      <td><div className="cell-title">{r.title}</div><div className="muted small">{r.category.name}</div></td>
                       <td>{r.customer.name}<div className="muted small">{r.address.city}</div></td>
                       <td><StatusBadge status={r.status} /></td>
                       <td><PriorityBadge priority={r.priority} /></td>
-                      <td>{r.assignee?.name || <span className="muted">Unassigned</span>}</td>
-                      <td className={`nowrap ${late ? 'late' : ''}`} title={late ? 'Preferred date has passed' : ''}>{fmtDate(r.preferredDate)}</td>
+                      <td>{r.assignee ? <span className="person"><Avatar name={r.assignee.name} size={26} /><span className="small">{r.assignee.name}</span></span> : <span className="muted small">Unassigned</span>}</td>
+                      <td className={`nowrap small ${late ? 'late' : ''}`} title={late ? 'Preferred date has passed' : ''}>
+                        {late && <Icon name="clock" size={13} />} {fmtDate(r.preferredDate)}
+                      </td>
+                      <td className="num"><Icon name="arrowRight" size={16} className="row-arrow" /></td>
                     </tr>
                   );
                 })}

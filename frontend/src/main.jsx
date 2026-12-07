@@ -3,7 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './lib/auth.jsx';
 import Layout from './components/Layout.jsx';
-import { Loading } from './components/ui.jsx';
+import { ToastProvider } from './components/Toast.jsx';
+import { Skeleton, ripple } from './components/ui.jsx';
 import Login from './pages/Login.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Customers from './pages/Customers.jsx';
@@ -15,9 +16,24 @@ import RequestDetail from './pages/RequestDetail.jsx';
 import Activity from './pages/Activity.jsx';
 import './styles.css';
 
+// Apply the saved theme before first paint to avoid a flash.
+try {
+  const saved = localStorage.getItem('sd_theme');
+  document.documentElement.dataset.theme =
+    saved || (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+} catch {
+  document.documentElement.dataset.theme = 'light';
+}
+
+// Material-style ripple on every button.
+document.addEventListener('pointerdown', (e) => {
+  const btn = e.target.closest?.('.btn');
+  if (btn) ripple({ currentTarget: btn, clientX: e.clientX, clientY: e.clientY });
+});
+
 function Protected() {
   const { user, loading } = useAuth();
-  if (loading) return <Loading />;
+  if (loading) return <div className="content"><Skeleton kpis /></div>;
   return user ? <Layout /> : <Navigate to="/login" replace />;
 }
 
@@ -45,7 +61,9 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <App />
+        <ToastProvider>
+          <App />
+        </ToastProvider>
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>

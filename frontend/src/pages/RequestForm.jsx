@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { label, todayIso, useLoad } from '../lib/hooks.js';
-import { ErrorBanner, Field } from '../components/ui.jsx';
+import { Avatar, ErrorBanner, Field } from '../components/ui.jsx';
+import { useToast } from '../components/Toast.jsx';
+import Icon from '../components/Icon.jsx';
 
 const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'URGENT'];
 
 export default function RequestForm() {
   const navigate = useNavigate();
+  const toast = useToast();
   const [params] = useSearchParams();
   const meta = useLoad(() => api('/meta'), []);
   const [form, setForm] = useState({
@@ -55,6 +58,7 @@ export default function RequestForm() {
       const body = { ...form };
       for (const k of ['customerId', 'addressId', 'categoryId']) body[k] = body[k] ? Number(body[k]) : undefined;
       const created = await api('/requests', { method: 'POST', body });
+      toast(`${created.reference} created`);
       navigate(`/requests/${created.id}`);
     } catch (err) {
       setError(err);
@@ -68,17 +72,18 @@ export default function RequestForm() {
     <>
       <header className="page-head">
         <div>
-          <div className="crumbs"><Link to="/requests">Requests</Link> /</div>
+          <div className="crumbs"><Link to="/requests">Requests</Link> <Icon name="chevronRight" size={12} /> New</div>
           <h1>New service request</h1>
         </div>
       </header>
       <form className="card form" onSubmit={submit} noValidate>
         <ErrorBanner error={error} />
-        <h2>Customer</h2>
+        <h2><Icon name="user" size={17} /> Customer</h2>
         {customer ? (
           <div className="picked">
-            <div>
-              <strong>{customer.name}</strong> <span className="muted">· {customer.email} · {customer.phone}</span>
+            <div className="person">
+              <Avatar name={customer.name} size={38} />
+              <div><strong>{customer.name}</strong><div className="muted small">{customer.email} · {customer.phone}</div></div>
             </div>
             <button type="button" className="btn btn-ghost" onClick={() => setForm({ ...form, customerId: '', addressId: '' })}>Change</button>
           </div>
@@ -89,7 +94,7 @@ export default function RequestForm() {
               {customers.map((c) => (
                 <li key={c.id}>
                   <button type="button" onClick={() => setForm({ ...form, customerId: String(c.id) })}>
-                    <strong>{c.name}</strong> <span className="muted">{c.email} · {c.primaryCity}</span>
+                    <Avatar name={c.name} size={28} /><span><strong>{c.name}</strong> <span className="muted small">{c.email} · {c.primaryCity}</span></span>
                   </button>
                 </li>
               ))}
@@ -107,7 +112,7 @@ export default function RequestForm() {
           </Field>
         )}
 
-        <h2>Request</h2>
+        <h2><Icon name="requests" size={17} /> Request</h2>
         <div className="form-grid">
           <Field label="Title" error={fe.title} required>
             <input value={form.title} onChange={set('title')} placeholder="Short summary, e.g. AC not cooling" />
@@ -132,7 +137,7 @@ export default function RequestForm() {
         </Field>
         <div className="form-actions">
           <Link className="btn btn-ghost" to="/requests">Cancel</Link>
-          <button className="btn btn-primary" disabled={busy}>{busy ? 'Creating…' : 'Create request'}</button>
+          <button className="btn btn-primary" disabled={busy}>{busy ? <span className="spinner" /> : <Icon name="check" size={16} strokeWidth={2.6} />} Create request</button>
         </div>
       </form>
     </>

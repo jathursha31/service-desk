@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api.js';
-import { ErrorBanner, Field, Loading } from '../components/ui.jsx';
+import { ErrorBanner, Field, Skeleton } from '../components/ui.jsx';
+import { useToast } from '../components/Toast.jsx';
+import Icon from '../components/Icon.jsx';
 import AddressFields, { emptyAddress, errorsFor } from '../components/AddressFields.jsx';
 
 const blank = { name: '', email: '', phone: '', company: '', notes: '', addresses: [{ ...emptyAddress(), isPrimary: true }] };
@@ -10,6 +12,7 @@ export default function CustomerForm() {
   const { id } = useParams();
   const editing = !!id;
   const navigate = useNavigate();
+  const toast = useToast();
   const [form, setForm] = useState(editing ? null : blank);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -21,7 +24,7 @@ export default function CustomerForm() {
       .catch(setError);
   }, [id, editing]);
 
-  if (!form) return error ? <ErrorBanner error={error} /> : <Loading />;
+  if (!form) return error ? <ErrorBanner error={error} /> : <Skeleton rows={6} />;
   const fe = error?.fieldErrors || {};
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
@@ -33,6 +36,7 @@ export default function CustomerForm() {
       const saved = editing
         ? await api(`/customers/${id}`, { method: 'PUT', body: form })
         : await api('/customers', { method: 'POST', body: form });
+      toast(editing ? 'Customer updated' : `${saved.name} added to customers`);
       navigate(`/customers/${saved.id}`);
     } catch (err) {
       setError(err);
@@ -51,13 +55,13 @@ export default function CustomerForm() {
     <>
       <header className="page-head">
         <div>
-          <div className="crumbs"><Link to="/customers">Customers</Link> /</div>
+          <div className="crumbs"><Link to="/customers">Customers</Link> <Icon name="chevronRight" size={12} /> {editing ? 'Edit' : 'New'}</div>
           <h1>{editing ? `Edit ${form.name || 'customer'}` : 'New customer'}</h1>
         </div>
       </header>
       <form className="card form" onSubmit={submit} noValidate>
         <ErrorBanner error={error} />
-        <h2>Contact details</h2>
+        <h2><Icon name="user" size={17} /> Contact details</h2>
         <div className="form-grid">
           <Field label="Full name" error={fe.name} required>
             <input value={form.name} onChange={set('name')} autoFocus />
@@ -79,9 +83,9 @@ export default function CustomerForm() {
         {!editing && (
           <>
             <div className="card-head">
-              <h2>Service addresses</h2>
+              <h2 style={{ margin: 0 }}><Icon name="mapPin" size={17} /> Service addresses</h2>
               <button type="button" className="btn" onClick={() => setForm({ ...form, addresses: [...form.addresses, emptyAddress()] })} disabled={form.addresses.length >= 10}>
-                Add address
+                <Icon name="plus" size={15} /> Add address
               </button>
             </div>
             {fe.addresses && <div className="field-error">{fe.addresses}</div>}
@@ -102,7 +106,7 @@ export default function CustomerForm() {
 
         <div className="form-actions">
           <Link className="btn btn-ghost" to={editing ? `/customers/${id}` : '/customers'}>Cancel</Link>
-          <button className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : editing ? 'Save changes' : 'Create customer'}</button>
+          <button className="btn btn-primary" disabled={busy}>{busy ? <span className="spinner" /> : <Icon name="check" size={16} strokeWidth={2.6} />} {editing ? 'Save changes' : 'Create customer'}</button>
         </div>
       </form>
     </>

@@ -1,177 +1,297 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { fmtDateTime, label, useLoad } from '../lib/hooks.js';
-import { ErrorBanner, Loading, PriorityBadge, StatusBadge } from '../components/ui.jsx';
+import { Avatar, CountUp, ErrorBanner, Skeleton, StatusBadge } from '../components/ui.jsx';
+import Icon from '../components/Icon.jsx';
 
 const STATUSES = ['OPEN', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CANCELLED'];
 const PRIORITIES = ['URGENT', 'HIGH', 'MEDIUM', 'LOW'];
+export const STATUS_COLOR = { OPEN: '#3b82f6', ASSIGNED: '#8b5cf6', IN_PROGRESS: '#f59e0b', RESOLVED: '#10b981', CANCELLED: '#94a3b8' };
+const PRIO_COLOR = { URGENT: '#ef4444', HIGH: '#f59e0b', MEDIUM: '#3b82f6', LOW: '#94a3b8' };
+
+/** True one frame after mount, so CSS transitions animate from their start values. */
+function useMounted() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const r = requestAnimationFrame(() => setOn(true));
+    return () => cancelAnimationFrame(r);
+  }, []);
+  return on;
+}
 
 export default function Dashboard() {
   const { user, isManager } = useAuth();
   const { data, error, loading } = useLoad(() => api('/dashboard'), []);
-  if (loading) return <Loading />;
+  if (loading) return <Skeleton kpis rows={6} />;
   if (error) return <ErrorBanner error={error} />;
 
-  const maxPrio = Math.max(1, ...PRIORITIES.map((p) => data.byPriority[p]));
+  const t = data.totals;
+  const resolvedPct = t.requests ? Math.round((data.byStatus.RESOLVED / t.requests) * 100) : 0;
 
   return (
     <>
-      <header className="page-head">
-        <div>
-          <h1>Dashboard</h1>
-          <p className="muted">
-            {isManager ? 'All service requests across the team.' : `Requests assigned to or created by you, ${user.name.split(' ')[0]}.`}
-          </p>
+      <section className="hero">
+        <div className="hero-orb" />
+        <div className="hero-inner">
+          <div>
+            <div className="eyebrow" style={{ color: 'rgba(255,255,255,.8)' }}><Icon name="sparkles" size={14} /> {isManager ? 'Team overview' : 'Your workspace'}</div>
+            <h1>{isManager ? 'Here’s how the team is doing' : `Ready when you are, ${user.name.split(' ')[0]}`}</h1>
+            <p>{isManager ? 'Live counts across every service request, customer and technician.' : 'Requests assigned to you or logged by you, at a glance.'}</p>
+          </div>
+          <div className="hero-stats">
+            <div className="hero-stat"><strong><CountUp value={t.active} /></strong><span>Active now</span></div>
+            <div className="hero-stat"><strong><CountUp value={resolvedPct} />%</strong><span>Resolved rate</span></div>
+            <Link to="/requests/new" className="btn"><Icon name="plus" size={16} strokeWidth={2.5} /> New request</Link>
+          </div>
         </div>
-        <Link className="btn btn-primary" to="/requests/new">
-          New request
-        </Link>
-      </header>
+      </section>
 
-      <section className="kpis">
-        <Kpi label="Total requests" value={data.totals.requests} to="/requests" />
-        <Kpi label="Active" value={data.totals.active} to="/requests?status=OPEN,ASSIGNED,IN_PROGRESS" />
-        <Kpi label="Unassigned" value={data.totals.unassigned} to="/requests?status=OPEN" tone={data.totals.unassigned ? 'warn' : ''} />
-        <Kpi label="Past preferred date" value={data.totals.overdue} tone={data.totals.overdue ? 'danger' : ''} hint="Active requests whose appointment date has passed" />
-        {isManager && <Kpi label="Customers" value={data.totals.customers} to="/customers" />}
+      <section className="kpis stagger">
+        <Kpi label="Total requests" value={t.requests} icon="requests" color="#7c5cff" to="/requests" />
+        <Kpi label="Active" value={t.active} icon="zap" color="#3b82f6" to="/requests?status=OPEN,ASSIGNED,IN_PROGRESS" />
+        <Kpi label="Waiting for assignment" value={t.unassigned} icon="inbox" color="#f59e0b" to="/requests?status=OPEN" />
+        <Kpi label="Past preferred date" value={t.overdue} icon="clock" color="#ef4444" to="/requests?status=OPEN,ASSIGNED,IN_PROGRESS&sort=preferredDate" />
+        {isManager && <Kpi label="Customers" value={t.customers} icon="customers" color="#10b981" to="/customers" />}
       </section>
 
       <section className="grid-2">
         <div className="card">
-          <h2>By status</h2>
-          <div className="status-tiles">
-            {STATUSES.map((s) => (
-              <Link key={s} to={`/requests?status=${s}`} className={`status-tile tile-${s}`}>
-                <span className="tile-count">{data.byStatus[s]}</span>
-                <span>{label(s)}</span>
-              </Link>
-            ))}
-          </div>
+          <div className="card-head"><h2>Requests by status</h2><span className="muted small">click a slice to filter</span></div>
+          <Donut byStatus={data.byStatus} total={t.requests} />
         </div>
         <div className="card">
-          <h2>By priority</h2>
-          <div className="bars">
-            {PRIORITIES.map((p) => (
-              <Link key={p} to={`/requests?priority=${p}`} className="bar-row">
-                <span className="bar-label">
-                  <PriorityBadge priority={p} />
-                </span>
-                <span className="bar-track">
-                  <span className={`bar-fill prio-fill-${p}`} style={{ width: `${(data.byPriority[p] / maxPrio) * 100}%` }} />
-                </span>
-                <span className="bar-value">
-                  {data.byPriority[p]} <span className="muted small">({data.activeByPriority[p]} active)</span>
-                </span>
-              </Link>
-            ))}
-          </div>
+          <div className="card-head"><h2>Requests by priority</h2><span className="muted small">bright = still active</span></div>
+          <PriorityBars byPriority={data.byPriority} active={data.activeByPriority} />
         </div>
       </section>
 
       <section className="card">
-        <h2>Status × priority</h2>
-        <div className="table-wrap">
-          <table className="table matrix">
-            <thead>
-              <tr>
-                <th>Status</th>
-                {PRIORITIES.map((p) => (
-                  <th key={p} className="num">{label(p)}</th>
-                ))}
-                <th className="num">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {STATUSES.map((s) => (
-                <tr key={s}>
-                  <td><StatusBadge status={s} /></td>
-                  {PRIORITIES.map((p) => (
-                    <td key={p} className="num">
-                      {data.matrix[s][p] ? <Link to={`/requests?status=${s}&priority=${p}`}>{data.matrix[s][p]}</Link> : <span className="muted">0</span>}
-                    </td>
-                  ))}
-                  <td className="num strong">{data.byStatus[s]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <div className="card-head"><h2>Status × priority heatmap</h2><span className="muted small">darker = more requests</span></div>
+        <Heatmap matrix={data.matrix} byStatus={data.byStatus} />
       </section>
 
-      <section className={isManager ? 'grid-2' : ''}>
-        {isManager && (
-          <div className="card">
-            <h2>Staff workload</h2>
-            <table className="table">
-              <thead>
-                <tr><th>Staff</th><th className="num">Assigned</th><th className="num">In progress</th><th className="num">Resolved</th></tr>
-              </thead>
-              <tbody>
-                {data.workload.map((w) => (
-                  <tr key={w.id}>
-                    <td><Link to={`/requests?assignedTo=${w.id}`}>{w.name}</Link></td>
-                    <td className="num">{w.assigned}</td>
-                    <td className="num">{w.inProgress}</td>
-                    <td className="num">{w.resolved}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+      <section className={isManager ? 'grid-3-1' : ''}>
         <div className="card">
           <div className="card-head">
             <h2>Recent activity</h2>
-            <Link to="/activity">View all</Link>
+            <Link to="/activity" className="row small">View all <Icon name="arrowRight" size={14} /></Link>
           </div>
           <ActivityList items={data.recentActivity} compact />
         </div>
+        {isManager && (
+          <div className="card">
+            <div className="card-head"><h2>Team workload</h2></div>
+            <Workload rows={data.workload} />
+          </div>
+        )}
       </section>
     </>
   );
 }
 
-function Kpi({ label: text, value, to, tone = '', hint }) {
-  const body = (
-    <>
-      <span className="kpi-value">{value}</span>
+function Kpi({ label: text, value, to, icon, color }) {
+  return (
+    <Link to={to} className="kpi" style={{ '--kpi-color': color }}>
+      <div className="kpi-top">
+        <span className="kpi-icon"><Icon name={icon} size={18} /></span>
+        <Icon name="arrowRight" size={16} className="kpi-go" />
+      </div>
+      <span className="kpi-value"><CountUp value={value} /></span>
       <span className="kpi-label">{text}</span>
-    </>
-  );
-  return to ? (
-    <Link to={to} className={`kpi ${tone}`} title={hint}>{body}</Link>
-  ) : (
-    <div className={`kpi ${tone}`} title={hint}>{body}</div>
+    </Link>
   );
 }
+
+function Donut({ byStatus, total }) {
+  const on = useMounted();
+  const [hot, setHot] = useState(null);
+  const r = 78;
+  const c = 2 * Math.PI * r;
+  let offset = 0;
+  const segs = STATUSES.map((s) => {
+    const len = total ? (byStatus[s] / total) * c : 0;
+    const seg = { s, len, offset };
+    offset += len;
+    return seg;
+  });
+  const shown = hot ? byStatus[hot] : total;
+  return (
+    <div className="donut-wrap">
+      <div className={`donut ${hot ? 'has-hot' : ''}`}>
+        <svg viewBox="0 0 190 190" width="190" height="190">
+          <circle className="track" cx="95" cy="95" r={r} />
+          {segs.map(({ s, len, offset: o }) => (
+            <Link key={s} to={`/requests?status=${s}`}>
+              <circle
+                className={`seg ${hot === s ? 'hot' : ''}`}
+                cx="95" cy="95" r={r}
+                stroke={STATUS_COLOR[s]}
+                strokeDasharray={`${on ? Math.max(0, len - 2) : 0} ${c}`}
+                strokeDashoffset={on ? -o : 0}
+                onMouseEnter={() => setHot(s)}
+                onMouseLeave={() => setHot(null)}
+              >
+                <title>{`${label(s)}: ${byStatus[s]}`}</title>
+              </circle>
+            </Link>
+          ))}
+        </svg>
+        <div className="donut-center">
+          <strong><CountUp value={shown} duration={500} /></strong>
+          <span>{hot ? label(hot) : 'Total requests'}</span>
+        </div>
+      </div>
+      <ul className="legend">
+        {STATUSES.map((s) => (
+          <li key={s}>
+            <Link to={`/requests?status=${s}`} className={hot === s ? 'hot' : ''} onMouseEnter={() => setHot(s)} onMouseLeave={() => setHot(null)}>
+              <span className="sw" style={{ background: STATUS_COLOR[s] }} />
+              {label(s)}
+              <span className="val">{byStatus[s]}</span>
+              <span className="pct">{total ? Math.round((byStatus[s] / total) * 100) : 0}%</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function PriorityBars({ byPriority, active }) {
+  const on = useMounted();
+  const max = Math.max(1, ...PRIORITIES.map((p) => byPriority[p]));
+  return (
+    <div className="bars">
+      {PRIORITIES.map((p) => (
+        <Link key={p} to={`/requests?priority=${p}`} className="bar-row" title={`${active[p]} active of ${byPriority[p]}`}>
+          <span className="row" style={{ gap: 8, fontWeight: 600 }}>
+            <span className="sw" style={{ width: 8, height: 8, borderRadius: 3, background: PRIO_COLOR[p] }} />{label(p)}
+          </span>
+          <span className="bar-track">
+            <span className={`bar-fill prio-fill-${p}`} style={{ width: on ? `${(byPriority[p] / max) * 100}%` : 0 }}>
+              <span className="bar-active" style={{ width: byPriority[p] ? `${(active[p] / byPriority[p]) * 100}%` : 0 }} />
+            </span>
+          </span>
+          <span className="bar-value">{byPriority[p]}<span className="muted small"> · {active[p]}</span></span>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+function Heatmap({ matrix, byStatus }) {
+  const max = Math.max(1, ...STATUSES.flatMap((s) => PRIORITIES.map((p) => matrix[s][p])));
+  return (
+    <div className="table-wrap">
+      <table className="table matrix">
+        <thead>
+          <tr>
+            <th>Status</th>
+            {PRIORITIES.map((p) => <th key={p} style={{ textAlign: 'center' }}>{label(p)}</th>)}
+            <th className="num">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {STATUSES.map((s) => (
+            <tr key={s}>
+              <td><StatusBadge status={s} /></td>
+              {PRIORITIES.map((p) => {
+                const n = matrix[s][p];
+                return (
+                  <td key={p} className="heat">
+                    <Link
+                      to={`/requests?status=${s}&priority=${p}`}
+                      className={`heat-cell ${n ? '' : 'zero'}`}
+                      style={n ? { background: `color-mix(in srgb, ${STATUS_COLOR[s]} ${12 + (n / max) * 60}%, transparent)` } : undefined}
+                    >
+                      {n}
+                    </Link>
+                  </td>
+                );
+              })}
+              <td className="num strong">{byStatus[s]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Workload({ rows }) {
+  const on = useMounted();
+  const max = Math.max(1, ...rows.map((w) => w.assigned + w.inProgress + w.resolved));
+  return (
+    <div>
+      {rows.map((w) => {
+        const total = w.assigned + w.inProgress + w.resolved;
+        const pct = (n) => (on ? `${(n / max) * 100}%` : 0);
+        return (
+          <Link key={w.id} to={`/requests?assignedTo=${w.id}`} className="workload-row" style={{ color: 'inherit' }}>
+            <span className="person"><Avatar name={w.name} size={30} /> <strong>{w.name}</strong></span>
+            <span className="strong">{total}</span>
+            <span className="stack">
+              <i style={{ width: pct(w.assigned), background: STATUS_COLOR.ASSIGNED }} />
+              <i style={{ width: pct(w.inProgress), background: STATUS_COLOR.IN_PROGRESS }} />
+              <i style={{ width: pct(w.resolved), background: STATUS_COLOR.RESOLVED }} />
+            </span>
+            <span className="workload-meta" style={{ gridColumn: '1 / -1' }}>
+              <span>Assigned <b>{w.assigned}</b></span><span>In progress <b>{w.inProgress}</b></span><span>Resolved <b>{w.resolved}</b></span>
+            </span>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
+const ACTION_STYLE = {
+  REQUEST_CREATED: ['plus', '#3b82f6'],
+  REQUEST_ASSIGNED: ['userPlus', '#8b5cf6'],
+  REQUEST_REASSIGNED: ['userPlus', '#a855f7'],
+  REQUEST_UPDATED: ['edit', '#64748b'],
+  NOTE_ADDED: ['message', '#0ea5e9'],
+  CUSTOMER_CREATED: ['user', '#10b981'],
+  CUSTOMER_UPDATED: ['edit', '#64748b'],
+  CUSTOMER_DELETED: ['trash', '#ef4444'],
+  ADDRESS_ADDED: ['mapPin', '#14b8a6'],
+  ADDRESS_UPDATED: ['mapPin', '#64748b'],
+  ADDRESS_REMOVED: ['mapPin', '#ef4444'],
+};
+const statusStyle = (to) => ({ IN_PROGRESS: ['play', STATUS_COLOR.IN_PROGRESS], RESOLVED: ['check', STATUS_COLOR.RESOLVED], CANCELLED: ['ban', STATUS_COLOR.CANCELLED] })[to] || ['activity', '#7c5cff'];
 
 export function ActivityList({ items, compact }) {
   if (!items.length) return <p className="muted">No activity yet.</p>;
   return (
     <ul className={`timeline ${compact ? 'compact' : ''}`}>
-      {items.map((a) => (
-        <li key={a.id}>
-          <div className="tl-main">
-            <strong>{a.actor.name}</strong>{' '}
-            <span className="muted">{a.action.replaceAll('_', ' ').toLowerCase()}</span>{' '}
-            {a.entityType === 'REQUEST' ? (
-              <Link to={`/requests/${a.entityId}`}>{a.entityLabel || `#${a.entityId}`}</Link>
-            ) : a.entityLabel ? (
-              <Link to={`/customers/${a.entityId}`}>{a.entityLabel}</Link>
-            ) : (
-              <span className="muted">(deleted customer)</span>
-            )}
-            {a.toStatus && a.fromStatus && (
-              <span className="transition">
-                <StatusBadge status={a.fromStatus} /> → <StatusBadge status={a.toStatus} />
-              </span>
-            )}
-          </div>
-          <div className="tl-msg">{a.message}</div>
-          <div className="tl-time muted small">{fmtDateTime(a.createdAt)} · {a.actor.role === 'MANAGER' ? 'Manager' : 'Staff'}</div>
-        </li>
-      ))}
+      {items.map((a) => {
+        const [icon, color] = a.action === 'STATUS_CHANGED' ? statusStyle(a.toStatus) : ACTION_STYLE[a.action] || ['activity', '#7c5cff'];
+        return (
+          <li key={a.id}>
+            <span className="tl-dot" style={{ '--c': color }}><Icon name={icon} size={16} strokeWidth={2.4} /></span>
+            <div>
+              <div className="tl-main">
+                <strong>{a.actor.name}</strong>{' '}
+                <span className="muted">{a.action.replaceAll('_', ' ').toLowerCase()}</span>{' '}
+                {a.entityType === 'REQUEST' ? (
+                  <Link to={`/requests/${a.entityId}`}>{a.entityLabel || `#${a.entityId}`}</Link>
+                ) : a.entityLabel ? (
+                  <Link to={`/customers/${a.entityId}`}>{a.entityLabel}</Link>
+                ) : (
+                  <span className="muted">(deleted customer)</span>
+                )}
+                {a.toStatus && a.fromStatus && !compact && (
+                  <span className="transition"><StatusBadge status={a.fromStatus} /><Icon name="arrowRight" size={12} /><StatusBadge status={a.toStatus} /></span>
+                )}
+              </div>
+              <div className="tl-msg">{a.message}</div>
+              <div className="tl-time muted small"><Icon name="clock" size={12} /> {fmtDateTime(a.createdAt)} · {a.actor.role === 'MANAGER' ? 'Manager' : 'Staff'}</div>
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }

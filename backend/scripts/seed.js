@@ -3,16 +3,21 @@
 //
 //   npm run seed
 //
-// WARNING: deletes the existing database file first.
-import fs from 'node:fs';
+// WARNING: drops every table first, so all existing data is lost.
+// The tables are dropped in place (not by deleting the file), so this also works
+// while the API is running - which matters on Windows, where open files are locked.
 import bcrypt from 'bcryptjs';
-import { config } from '../src/config.js';
+import { db, migrate, transaction } from '../src/db/index.js';
 
-if (config.dbPath !== ':memory:') {
-  for (const suffix of ['', '-wal', '-shm', '-journal']) fs.rmSync(config.dbPath + suffix, { force: true });
-}
-
-const { db, migrate, transaction } = await import('../src/db/index.js');
+db.exec('PRAGMA foreign_keys = OFF');
+const tables = db
+  .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+  .all()
+  .map((t) => t.name);
+transaction(() => {
+  for (const t of tables) db.exec(`DROP TABLE IF EXISTS "${t}"`);
+});
+db.exec('PRAGMA foreign_keys = ON');
 migrate({ log: true });
 
 // ---------------------------------------------------------------------------

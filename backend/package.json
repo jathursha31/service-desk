@@ -13,7 +13,8 @@
     "migrate": "node --disable-warning=ExperimentalWarning scripts/migrate.js",
     "seed": "node --disable-warning=ExperimentalWarning scripts/seed.js",
     "setup": "node scripts/setup-env.js && npm run seed",
-    "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 \"tests/**/*.test.js\""
+    "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 \"tests/**/*.test.js\"",
+    "demo": "node scripts/demo-lifecycle.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

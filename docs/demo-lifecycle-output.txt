@@ -1,0 +1,44 @@
+
+> service-desk-api@1.0.0 demo
+> node scripts/demo-lifecycle.js
+
+Service Desk — lifecycle demo against http://localhost:4000/api
+
+1. Customer rules
+✔ Reject customer with missing mandatory fields → HTTP 400 (expected 400) VALIDATION_ERROR: Some fields are missing or invalid
+✔ Reject duplicate customer email (kamal.w@example.com exists) → HTTP 409 (expected 409) DUPLICATE_EMAIL: A customer with this email already exists
+✔ Create a new customer → HTTP 201 (expected 201) 
+
+2. Request lifecycle
+✔ Reject request with missing fields → HTTP 400 (expected 400) VALIDATION_ERROR: Some fields are missing or invalid
+✔ Create request (OPEN) → HTTP 201 (expected 201) status=OPEN
+  reference SR-00019
+✔ Reject OPEN → IN_PROGRESS (must be assigned first) → HTTP 422 (expected 422) INVALID_STATUS_TRANSITION: Cannot change status from OPEN to IN_PROGRESS
+✔ Manager assigns to Nimal Silva (ASSIGNED) → HTTP 200 (expected 200) status=ASSIGNED
+✔ Assigned staff cannot reassign it (manager only) → HTTP 403 (expected 403) FORBIDDEN: Only managers can assign requests
+✔ Another staff member cannot view it → HTTP 403 (expected 403) FORBIDDEN: You can only access service requests assigned to you
+✔ Another staff member cannot update it → HTTP 403 (expected 403) FORBIDDEN: You can only access service requests assigned to you
+✔ Reject ASSIGNED → RESOLVED (work not started) → HTTP 422 (expected 422) INVALID_STATUS_TRANSITION: Cannot change status from ASSIGNED to RESOLVED
+✔ Assigned staff starts work (IN_PROGRESS) → HTTP 200 (expected 200) status=IN_PROGRESS
+✔ Assigned staff adds a note → HTTP 201 (expected 201) status=IN_PROGRESS
+✔ Staff cannot cancel (manager only) → HTTP 403 (expected 403) FORBIDDEN: Only managers can cancel requests
+✔ Reject resolve without a resolution note → HTTP 400 (expected 400) VALIDATION_ERROR: Some fields are missing or invalid
+✔ Assigned staff resolves (RESOLVED) → HTTP 200 (expected 200) status=RESOLVED
+✔ Reject RESOLVED → CANCELLED (final state) → HTTP 422 (expected 422) INVALID_STATUS_TRANSITION: Cannot change status from RESOLVED to CANCELLED
+✔ Reject edits on a resolved request → HTTP 422 (expected 422) REQUEST_CLOSED: A resolved request can no longer be edited
+
+3. Authentication
+✔ Reject request without a token → HTTP 401 (expected 401) UNAUTHENTICATED: Authentication required
+✔ Reject a tampered token → HTTP 401 (expected 401) UNAUTHENTICATED: Invalid token
+✔ Reject wrong password → HTTP 401 (expected 401) UNAUTHENTICATED: Invalid email or password
+✔ Reject inactive account → HTTP 401 (expected 401) UNAUTHENTICATED: Invalid email or password
+✔ Staff cannot delete customers → HTTP 403 (expected 403) FORBIDDEN: Only managers can do this
+
+4. Activity history for SR-00019 (newest first)
+  2026-12-07T14:00:18.530Z  Nimal Silva      STATUS_CHANGED [IN_PROGRESS → RESOLVED]  Resolved: Stable for 2 hours after PSU swap.
+  2026-12-07T14:00:18.519Z  Nimal Silva      NOTE_ADDED  Replaced the router power supply.
+  2026-12-07T14:00:18.513Z  Nimal Silva      STATUS_CHANGED [ASSIGNED → IN_PROGRESS]  Work started
+  2026-12-07T14:00:18.495Z  Maya Fernando    REQUEST_ASSIGNED [OPEN → ASSIGNED]  Assigned to Nimal Silva
+  2026-12-07T14:00:18.487Z  Maya Fernando    REQUEST_CREATED [— → OPEN]  Request SR-00019 created with HIGH priority
+
+All steps behaved as expected.

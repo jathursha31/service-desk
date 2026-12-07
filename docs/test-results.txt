@@ -1,0 +1,49 @@
+
+> service-desk-api@1.0.0 test
+> node --disable-warning=ExperimentalWarning --test --test-concurrency=1 "tests/**/*.test.js"
+
+✔ login succeeds with correct credentials and returns user without password (13.5029ms)
+✔ login rejects wrong password and unknown email with the same message (115.3967ms)
+✔ login rejects inactive accounts (11.5808ms)
+✔ login validates missing fields (8.31ms)
+✔ protected endpoints reject missing, malformed and forged tokens (20.7388ms)
+✔ a token stops working once the account is deactivated (21.4506ms)
+✔ GET /auth/me returns the current user (5.3768ms)
+✔ staff cannot list users (manager-only endpoint) (9.9755ms)
+✔ unknown routes return JSON 404 and bad JSON returns 400 (9.6988ms)
+✔ creates a customer with addresses and records activity (20.2899ms)
+✔ rejects a duplicate email (case-insensitive) with 409 (11.8255ms)
+✔ rejects a duplicate email on update too (15.3951ms)
+✔ rejects missing mandatory fields with per-field details (8.6122ms)
+✔ rejects invalid email/phone formats and missing addresses (5.259ms)
+✔ search and city filter (18.0402ms)
+✔ pagination and validation of query params (8.9384ms)
+✔ only managers can delete customers, and not while they have requests (27.9127ms)
+✔ address management: add, set primary, cannot delete last or in-use address (20.8597ms)
+✔ 404 for unknown customer and 400 for non-numeric id (11.1837ms)
+✔ dashboard counts by status and priority, scoped by role (73.8921ms)
+✔ activity feed: managers see all, staff only their own (16.1901ms)
+✔ complete lifecycle: OPEN → ASSIGNED → IN_PROGRESS → RESOLVED with full history (46.8831ms)
+✔ rejects missing mandatory fields when creating a request (9.0699ms)
+✔ rejects invalid priority, impossible or past dates, and foreign addresses (33.8399ms)
+✔ only managers may assign; staff get 403 (12.3701ms)
+✔ only managers may cancel, even the assigned staff member (20.5114ms)
+✔ cancel requires a reason; resolve requires a note (11.4073ms)
+✔ staff cannot view or update requests not assigned to them (39.0023ms)
+✔ assigned staff can edit their request; changes are logged (18.7924ms)
+✔ edit rejects unknown fields (cannot change status or assignee through PATCH) (15.8015ms)
+✔ invalid status transitions are rejected with 422 (47.0334ms)
+✔ status endpoint refuses ASSIGNED and unknown statuses (15.3798ms)
+✔ reassignment moves an in-progress request back to ASSIGNED for the new staff member (30.8643ms)
+✔ assignee must be an active staff member and not the current assignee (32.0587ms)
+✔ filters: status, priority, unassigned and search (19.2234ms)
+✔ database rejects an inconsistent status/assignee combination (defence in depth) (0.8449ms)
+✔ activity log is append-only at the database level (0.3274ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4081.9274

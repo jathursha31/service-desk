@@ -62,7 +62,7 @@ async function setViewport(width, height, mobile = false) {
 }
 async function go(url) {
   await send('Page.navigate', { url: WEB + url });
-  await sleep(1200);
+  await sleep(2200); // let entrance animations, count-ups and charts finish
 }
 async function shot(name, fullPage = true) {
   let clip;
@@ -79,7 +79,7 @@ async function loginAs(email, password) {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }),
   }).then((r) => r.json());
   await go('/login');
-  await evaluate(`localStorage.setItem('sd_token', ${JSON.stringify(token)})`);
+  await evaluate(`localStorage.setItem('sd_token', ${JSON.stringify(token)}); localStorage.setItem('sd_theme', 'light')`);
 }
 
 try {
@@ -87,7 +87,7 @@ try {
   await setViewport(1366, 900);
 
   await go('/login');
-  await evaluate('localStorage.clear()');
+  await evaluate("localStorage.clear(); localStorage.setItem('sd_theme', 'light')");
   await go('/login');
   await shot('01-login', false);
 
@@ -115,6 +115,20 @@ try {
   await shot('09-request-validation-errors');
   await go('/activity');
   await shot('10-activity');
+  // Command palette (Ctrl+K) with a search typed in
+  await go('/');
+  await evaluate("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))");
+  await sleep(300);
+  await send('Input.insertText', { text: 'bak' });
+  await sleep(900);
+  await shot('14-command-palette', false);
+  // Dark theme
+  await evaluate("localStorage.setItem('sd_theme', 'dark')");
+  await go('/');
+  await shot('15-dashboard-dark');
+  await go('/requests/13');
+  await shot('16-request-detail-dark');
+  await evaluate("localStorage.setItem('sd_theme', 'light')");
 
   await loginAs('staff@demo.test', 'Staff@123');
   await go('/');

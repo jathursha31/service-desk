@@ -101,6 +101,24 @@ router.get('/requests', (req, res) => res.json(requests.list(req.user, parse(S.r
 router.post('/requests', (req, res) =>
   res.status(201).json(requests.create(parse(S.createRequestSchema, req.body), req.user))
 );
+// CSV export of the requests this user can see, with the same filters as the list (no paging).
+const csvCell = (v) => {
+  let s = v === null || v === undefined ? '' : String(v);
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; // stop spreadsheet formula injection
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+router.get('/requests/export.csv', (req, res) => {
+  const q = { ...parse(S.requestQuerySchema, req.query), page: 1, pageSize: 100000 };
+  const { data } = requests.list(req.user, q);
+  const header = ['Reference', 'Title', 'Status', 'Priority', 'Category', 'Customer', 'Customer email', 'City',
+    'Assignee', 'Preferred date', 'Created at', 'Updated at', 'Resolved at', 'Resolution note', 'Cancel reason'];
+  const lines = data.map((r) => [r.reference, r.title, r.status, r.priority, r.category.name, r.customer.name, r.customer.email,
+    r.address.city, r.assignee?.name, r.preferredDate, r.createdAt, r.updatedAt, r.resolvedAt, r.resolutionNote, r.cancelReason]);
+  const csv = [header, ...lines].map((row) => row.map(csvCell).join(',')).join('\r\n');
+  res.set('Content-Type', 'text/csv; charset=utf-8');
+  res.set('Content-Disposition', `attachment; filename="service-requests-${new Date().toISOString().slice(0, 10)}.csv"`);
+  res.send('\uFEFF' + csv); // BOM so Excel opens it as UTF-8
+});
 router.get('/requests/:id', (req, res) => res.json(requests.getById(idOf(req), req.user)));
 router.patch('/requests/:id', (req, res) =>
   res.json(requests.update(idOf(req), parse(S.updateRequestSchema, req.body), req.user))

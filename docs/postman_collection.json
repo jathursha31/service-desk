@@ -154,6 +154,8 @@
       "item": [
         { "name": "List with filters", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/requests?status=OPEN,ASSIGNED&priority=HIGH,URGENT&sort=-priority", "host": ["{{baseUrl}}"], "path": ["requests"],
           "query": [{ "key": "status", "value": "OPEN,ASSIGNED" }, { "key": "priority", "value": "HIGH,URGENT" }, { "key": "sort", "value": "-priority" }] } } },
+        { "name": "Export CSV (filtered)", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/requests/export.csv?status=OPEN,ASSIGNED,IN_PROGRESS", "host": ["{{baseUrl}}"], "path": ["requests", "export.csv"], "query": [{ "key": "status", "value": "OPEN,ASSIGNED,IN_PROGRESS" }] } } },
+        { "name": "Appointments in a date range (calendar)", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/requests?dateFrom=2026-12-01&dateTo=2026-12-31&pageSize=100&sort=preferredDate", "host": ["{{baseUrl}}"], "path": ["requests"], "query": [{ "key": "dateFrom", "value": "2026-12-01" }, { "key": "dateTo", "value": "2026-12-31" }, { "key": "pageSize", "value": "100" }, { "key": "sort", "value": "preferredDate" }] } } },
         { "name": "Edit request", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/requests/1", "body": { "mode": "raw", "raw": "{ \"priority\": \"URGENT\" }" } } },
         { "name": "Cancel request (manager)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/requests/2/status", "body": { "mode": "raw", "raw": "{ \"status\": \"CANCELLED\", \"note\": \"Customer withdrew\" }" } } },
         {

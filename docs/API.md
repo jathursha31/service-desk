@@ -122,7 +122,8 @@ Rules: name, email, phone and at least one address (line1, city, country) are re
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/requests` | Query: `status` (comma list), `priority` (comma list), `assignedTo` (`me`, `unassigned` or a user id), `customerId`, `categoryId`, `search` (reference/title/customer), `sort` (`-createdAt`, `createdAt`, `-priority`, `priority`, `preferredDate`, `-preferredDate`), `page`, `pageSize` |
+| GET | `/requests` | Query: `status` (comma list), `priority` (comma list), `assignedTo` (`me`, `unassigned` or a user id), `customerId`, `categoryId`, `search` (reference/title/customer), `dateFrom` / `dateTo` (preferred appointment date range, `YYYY-MM-DD`, inclusive — used by the calendar), `sort` (`-createdAt`, `createdAt`, `-priority`, `priority`, `preferredDate`, `-preferredDate`), `page`, `pageSize` |
+| GET | `/requests/export.csv` | Same filters as `GET /requests` (no paging) and the same visibility rules. Returns `text/csv` (UTF-8 with BOM) as an attachment. Cells starting with `= + - @` are prefixed with `'` to stop spreadsheet formula injection |
 | POST | `/requests` | `201`. Body below. Starts as `OPEN` |
 | GET | `/requests/:id` | Request with `history` (newest first) and `allowedActions` for the caller |
 | PATCH | `/requests/:id` | Any of `title, description, priority, preferredDate, categoryId, addressId`. Unknown fields (e.g. `status`) are rejected |

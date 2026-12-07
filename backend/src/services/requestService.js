@@ -120,6 +120,14 @@ export function list(user, q) {
     where.push('r.category_id = ?');
     params.push(q.categoryId);
   }
+  if (q.dateFrom) {
+    where.push('r.preferred_date >= ?');
+    params.push(q.dateFrom);
+  }
+  if (q.dateTo) {
+    where.push('r.preferred_date <= ?');
+    params.push(q.dateTo);
+  }
   if (q.search) {
     where.push('(r.reference LIKE ? OR r.title LIKE ? OR c.name LIKE ? OR c.email LIKE ?)');
     const like = `%${q.search}%`;

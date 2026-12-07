@@ -142,6 +142,8 @@ export const requestQuerySchema = z.object({
   assignedTo: z.union([z.literal('me'), z.literal('unassigned'), z.coerce.number().int().positive()]).optional(),
   customerId: z.coerce.number().int().positive().optional(),
   categoryId: z.coerce.number().int().positive().optional(),
+  dateFrom: isoDate('dateFrom').optional(),
+  dateTo: isoDate('dateTo').optional(),
   sort: z
     .enum(['createdAt', '-createdAt', 'preferredDate', '-preferredDate', 'priority', '-priority'])
     .optional()

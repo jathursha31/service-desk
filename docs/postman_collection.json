@@ -1,0 +1,177 @@
+{
+  "info": {
+    "name": "Service Desk API",
+    "description": "Customer & Service Request Management. Run 'Auth / Login as manager' and 'Auth / Login as staff' first: they store tokens in collection variables. Then run the 'Lifecycle' folder in order (Collection Runner) to walk a request from OPEN to RESOLVED, including the rejection cases.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api" },
+    { "key": "managerToken", "value": "" },
+    { "key": "staffToken", "value": "" },
+    { "key": "staffId", "value": "" },
+    { "key": "customerId", "value": "" },
+    { "key": "addressId", "value": "" },
+    { "key": "requestId", "value": "" }
+  ],
+  "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{managerToken}}", "type": "string" }] },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login as manager",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('managerToken', pm.response.json().token);"
+          ] } }],
+          "request": { "auth": { "type": "noauth" }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login", "body": { "mode": "raw", "raw": "{\n  \"email\": \"manager@demo.test\",\n  \"password\": \"Manager@123\"\n}" } }
+        },
+        {
+          "name": "Login as staff",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('staffToken', pm.response.json().token);",
+            "pm.collectionVariables.set('staffId', pm.response.json().user.id);"
+          ] } }],
+          "request": { "auth": { "type": "noauth" }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login", "body": { "mode": "raw", "raw": "{\n  \"email\": \"staff@demo.test\",\n  \"password\": \"Staff@123\"\n}" } }
+        },
+        {
+          "name": "Login with wrong password (401)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('401', () => pm.response.to.have.status(401));"] } }],
+          "request": { "auth": { "type": "noauth" }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login", "body": { "mode": "raw", "raw": "{\n  \"email\": \"manager@demo.test\",\n  \"password\": \"wrong\"\n}" } }
+        },
+        { "name": "Who am I", "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" } },
+        {
+          "name": "No token (401)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('401', () => pm.response.to.have.status(401));"] } }],
+          "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/requests" }
+        }
+      ]
+    },
+    {
+      "name": "Customers",
+      "item": [
+        { "name": "List / search / filter", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/customers?search=&city=Kandy&sort=name&page=1&pageSize=10", "host": ["{{baseUrl}}"], "path": ["customers"],
+          "query": [{ "key": "search", "value": "" }, { "key": "city", "value": "Kandy" }, { "key": "sort", "value": "name" }, { "key": "page", "value": "1" }, { "key": "pageSize", "value": "10" }] } } },
+        { "name": "Cities", "request": { "method": "GET", "url": "{{baseUrl}}/customers/cities" } },
+        {
+          "name": "Create customer",
+          "event": [
+            { "listen": "prerequest", "script": { "exec": ["pm.collectionVariables.set('uniqueEmail', `postman.${Date.now()}@example.com`);"] } },
+            { "listen": "test", "script": { "exec": [
+              "pm.test('201 Created', () => pm.response.to.have.status(201));",
+              "const c = pm.response.json();",
+              "pm.collectionVariables.set('customerId', c.id);",
+              "pm.collectionVariables.set('addressId', c.addresses[0].id);"
+            ] } }
+          ],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/customers",
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Postman Customer\",\n  \"email\": \"{{uniqueEmail}}\",\n  \"phone\": \"+94 77 123 4567\",\n  \"addresses\": [\n    { \"label\": \"Home\", \"line1\": \"1 Test Road\", \"city\": \"Colombo\", \"country\": \"Sri Lanka\" }\n  ]\n}" } }
+        },
+        {
+          "name": "Duplicate email (409)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('409 DUPLICATE_EMAIL', () => { pm.response.to.have.status(409); pm.expect(pm.response.json().error.code).to.eql('DUPLICATE_EMAIL'); });"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/customers",
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Copy\",\n  \"email\": \"KAMAL.W@example.com\",\n  \"phone\": \"+94 77 000 0000\",\n  \"addresses\": [{ \"line1\": \"1 Road\", \"city\": \"Colombo\", \"country\": \"Sri Lanka\" }]\n}" } }
+        },
+        {
+          "name": "Missing fields (400)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('400 with field details', () => { pm.response.to.have.status(400); pm.expect(pm.response.json().error.details.length).to.be.above(0); });"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/customers", "body": { "mode": "raw", "raw": "{}" } }
+        },
+        { "name": "Get customer", "request": { "method": "GET", "url": "{{baseUrl}}/customers/{{customerId}}" } },
+        { "name": "Update customer", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/customers/{{customerId}}",
+          "body": { "mode": "raw", "raw": "{\n  \"name\": \"Postman Customer (edited)\",\n  \"email\": \"{{uniqueEmail}}\",\n  \"phone\": \"+94 77 123 4567\",\n  \"company\": \"Postman Ltd\"\n}" } } },
+        { "name": "Add address", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/customers/{{customerId}}/addresses",
+          "body": { "mode": "raw", "raw": "{\n  \"label\": \"Office\",\n  \"line1\": \"22 Office Street\",\n  \"city\": \"Kandy\",\n  \"country\": \"Sri Lanka\"\n}" } } },
+        { "name": "Customer activity", "request": { "method": "GET", "url": "{{baseUrl}}/customers/{{customerId}}/activity" } }
+      ]
+    },
+    {
+      "name": "Lifecycle (run in order)",
+      "item": [
+        {
+          "name": "1. Create request",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('201 OPEN', () => { pm.response.to.have.status(201); pm.expect(pm.response.json().status).to.eql('OPEN'); });",
+            "pm.collectionVariables.set('requestId', pm.response.json().id);"
+          ] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/requests",
+            "body": { "mode": "raw", "raw": "{\n  \"customerId\": {{customerId}},\n  \"addressId\": {{addressId}},\n  \"categoryId\": 2,\n  \"title\": \"Postman: AC not cooling\",\n  \"description\": \"Unit blows warm air\",\n  \"priority\": \"HIGH\",\n  \"preferredDate\": \"2030-01-15\"\n}" } }
+        },
+        {
+          "name": "2. Invalid transition OPEN → IN_PROGRESS (422)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('422', () => pm.response.to.have.status(422));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/requests/{{requestId}}/status", "body": { "mode": "raw", "raw": "{ \"status\": \"IN_PROGRESS\" }" } }
+        },
+        {
+          "name": "3. Staff tries to assign (403)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('403', () => pm.response.to.have.status(403));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{staffToken}}", "type": "string" }] }, "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/requests/{{requestId}}/assign", "body": { "mode": "raw", "raw": "{ \"assigneeId\": {{staffId}} }" } }
+        },
+        {
+          "name": "4. Manager assigns to staff",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('ASSIGNED', () => pm.expect(pm.response.json().status).to.eql('ASSIGNED'));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/requests/{{requestId}}/assign", "body": { "mode": "raw", "raw": "{ \"assigneeId\": {{staffId}}, \"note\": \"Nearest technician\" }" } }
+        },
+        {
+          "name": "5. Staff starts work",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('IN_PROGRESS', () => pm.expect(pm.response.json().status).to.eql('IN_PROGRESS'));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{staffToken}}", "type": "string" }] }, "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/requests/{{requestId}}/status", "body": { "mode": "raw", "raw": "{ \"status\": \"IN_PROGRESS\" }" } }
+        },
+        {
+          "name": "6. Staff adds a note",
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{staffToken}}", "type": "string" }] }, "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/requests/{{requestId}}/notes", "body": { "mode": "raw", "raw": "{ \"note\": \"Gas level low, recharging\" }" } }
+        },
+        {
+          "name": "7. Staff tries to cancel (403)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('403', () => pm.response.to.have.status(403));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{staffToken}}", "type": "string" }] }, "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/requests/{{requestId}}/status", "body": { "mode": "raw", "raw": "{ \"status\": \"CANCELLED\", \"note\": \"no\" }" } }
+        },
+        {
+          "name": "8. Staff resolves",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('RESOLVED', () => pm.expect(pm.response.json().status).to.eql('RESOLVED'));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{staffToken}}", "type": "string" }] }, "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/requests/{{requestId}}/status", "body": { "mode": "raw", "raw": "{ \"status\": \"RESOLVED\", \"note\": \"Recharged gas, cooling restored\" }" } }
+        },
+        {
+          "name": "9. Cancel after resolve (422)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('422', () => pm.response.to.have.status(422));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/requests/{{requestId}}/status", "body": { "mode": "raw", "raw": "{ \"status\": \"CANCELLED\", \"note\": \"late\" }" } }
+        },
+        { "name": "10. Request with full history", "request": { "method": "GET", "url": "{{baseUrl}}/requests/{{requestId}}" } }
+      ]
+    },
+    {
+      "name": "Requests",
+      "item": [
+        { "name": "List with filters", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/requests?status=OPEN,ASSIGNED&priority=HIGH,URGENT&sort=-priority", "host": ["{{baseUrl}}"], "path": ["requests"],
+          "query": [{ "key": "status", "value": "OPEN,ASSIGNED" }, { "key": "priority", "value": "HIGH,URGENT" }, { "key": "sort", "value": "-priority" }] } } },
+        { "name": "Edit request", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/requests/1", "body": { "mode": "raw", "raw": "{ \"priority\": \"URGENT\" }" } } },
+        { "name": "Cancel request (manager)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/requests/2/status", "body": { "mode": "raw", "raw": "{ \"status\": \"CANCELLED\", \"note\": \"Customer withdrew\" }" } } },
+        {
+          "name": "Staff reads another staff member's request (403)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('403', () => pm.response.to.have.status(403));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{staffToken}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/requests/5" }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard & activity",
+      "item": [
+        { "name": "Dashboard (manager)", "request": { "method": "GET", "url": "{{baseUrl}}/dashboard" } },
+        { "name": "Dashboard (staff)", "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{staffToken}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/dashboard" } },
+        { "name": "Activity feed", "request": { "method": "GET", "url": "{{baseUrl}}/activity?page=1&pageSize=25" } },
+        { "name": "Meta (statuses, categories)", "request": { "method": "GET", "url": "{{baseUrl}}/meta" } },
+        { "name": "Staff users (manager)", "request": { "method": "GET", "url": "{{baseUrl}}/users?role=STAFF" } }
+      ]
+    }
+  ]
+}

@@ -846,7 +846,7 @@ h1 { font-size: 1.95rem; }
 .legend-inline { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--muted); font-weight: 600; }
 .legend-inline i { width: 10px; height: 10px; border-radius: 3px; margin-left: 8px; }
 .trend { position: relative; }
-.trend-svg { width: 100%; height: 230px; display: block; overflow: visible; }
+.trend-svg { width: 100%; height: auto; display: block; overflow: visible; }
 .grid-line { stroke: var(--border); stroke-dasharray: 3 4; }
 .axis { fill: var(--muted); font-size: 10.5px; font-family: var(--font); }
 .trend-line { fill: none; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 3000; animation: draw2 1.6s var(--ease) both; }

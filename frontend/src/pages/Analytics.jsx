@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
@@ -176,7 +176,16 @@ function Meter({ value }) {
 
 function TrendChart({ points }) {
   const [hot, setHot] = useState(null);
-  const W = 760;
+  const box = useRef(null);
+  const [W, setW] = useState(760);
+  // Draw at the real width so text and strokes never stretch.
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return undefined;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(260, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const H = 220;
   const pad = { l: 28, r: 12, t: 14, b: 26 };
   const max = Math.max(2, ...points.map((p) => Math.max(p.created, p.resolved)));
@@ -190,11 +199,11 @@ function TrendChart({ points }) {
     }).join(' ');
   const area = (key) => `${line(key)} L${x(points.length - 1)},${H - pad.b} L${x(0)},${H - pad.b} Z`;
   const ticks = [0, Math.ceil(max / 2), max];
-  const every = Math.ceil(points.length / 6);
+  const every = Math.ceil(points.length / Math.max(3, Math.floor(W / 120)));
   if (points.every((p) => !p.created && !p.resolved)) return <Empty icon="chart">No activity in this period.</Empty>;
   return (
-    <div className="trend" onMouseLeave={() => setHot(null)}>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="trend-svg" role="img" aria-label="Requests logged and resolved per day">
+    <div className="trend" ref={box} onMouseLeave={() => setHot(null)}>
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="trend-svg" role="img" aria-label="Requests logged and resolved per day">
         <defs>
           <linearGradient id="g-created" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--s-open)" stopOpacity="0.28" /><stop offset="1" stopColor="var(--s-open)" stopOpacity="0" /></linearGradient>
           <linearGradient id="g-resolved" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--s-resolved)" stopOpacity="0.3" /><stop offset="1" stopColor="var(--s-resolved)" stopOpacity="0" /></linearGradient>

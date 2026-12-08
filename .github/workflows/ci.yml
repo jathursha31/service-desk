@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  api-tests:
+    name: API tests (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22', '24']
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Seed and run the end-to-end demo against a live server
+        env:
+          JWT_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
+          DB_PATH: ./data/ci.db
+        run: |
+          npm run seed
+          npm start &
+          for i in $(seq 1 30); do curl -sf http://localhost:4000/api/health && break; sleep 1; done
+          npm run demo
+
+  web-build:
+    name: Frontend build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    needs: [api-tests, web-build]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t service-desk .
+      - name: Start the container and check it answers
+        run: |
+          docker run -d --name sd -p 4000:4000 service-desk
+          for i in $(seq 1 30); do curl -sf http://localhost:4000/api/health && break; sleep 1; done
+          curl -sf http://localhost:4000/ | grep -q '<div id="root">'
+          curl -sf -X POST http://localhost:4000/api/auth/login -H 'Content-Type: application/json' \
+            -d '{"email":"manager@demo.test","password":"Manager@123"}' | grep -q token
+          docker logs sd

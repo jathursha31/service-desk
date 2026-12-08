@@ -12,10 +12,21 @@ A web app for a service company to register customers, log incoming service requ
 | **Auth** | JWT bearer tokens, bcrypt password hashes, role-based authorization on the server |
 | **Validation** | zod schemas on every input, consistent JSON errors |
 | **Tests** | 46 API tests with `node:test` + supertest on an in-memory database |
+| **Delivery** | GitHub Actions CI (tests on Node 22 and 24, live demo run, frontend build, Docker smoke test) · one-command Docker image |
 
 ---
 
 ## 1. Quick start
+
+### Option A — Docker (one command)
+
+```powershell
+docker compose up --build
+```
+
+Open **http://localhost:4000**. The image builds the React app and serves it from the API on one port. On the first start it loads the demo data and, unless you pass `JWT_SECRET`, generates a random secret that is kept in the `sd-data` volume (no secret is baked into the image). It runs as a non-root user with a healthcheck. Start again from fresh demo data with `docker compose down -v`.
+
+### Option B — Node.js
 
 Requirements: **Node.js 22.13 or newer** (`node -v`). Nothing else — the database is a file created automatically.
 
@@ -220,6 +231,8 @@ cd backend
 npm test
 ```
 
+**Continuous integration** — [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push and pull request: the API tests on Node 22 and 24, a seeded server with the `npm run demo` walkthrough against it, the frontend production build, and a Docker build that starts the container and checks health, the web app and a login.
+
 46 tests, all passing — output saved in [docs/test-results.txt](docs/test-results.txt). They cover login (good, bad, inactive, forged token, deactivated mid-session), customer validation and duplicates, search/filter/pagination, address rules, the complete lifecycle with history, every invalid transition, manager-only assign/cancel, staff isolation, reassignment, dashboard counts by role, the CSV export (escaping, formula-injection guard, staff visibility) and the appointment date-range filter, the SLA rules (on track / at risk / breached / met / missed), customer feedback (once only, resolved only, permissions, validation, database guard), the analytics report by role, and the database-level guards.
 
 `npm run demo` (with the API running) prints a live walkthrough — see [docs/demo-lifecycle-output.txt](docs/demo-lifecycle-output.txt):
@@ -294,6 +307,8 @@ frontend/
   src/lib/          api client, auth context, theme, hooks
 docs/  API.md, postman_collection.json, test-results.txt, demo-lifecycle-output.txt, screenshots/
 scripts/capture-screenshots.mjs
+Dockerfile, docker-compose.yml, docker-entrypoint.sh   container build and first-start setup
+.github/workflows/ci.yml                               CI pipeline
 ```
 
 ## 10. Design decisions

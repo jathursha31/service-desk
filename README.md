@@ -1,4 +1,5 @@
 <p align="center"><img src="docs/brand/logo-lockup.svg" alt="ServiceDesk" width="300"></p>
+<p align="center"><a href="https://github.com/jathursha31/service-desk/actions/workflows/ci.yml"><img src="https://github.com/jathursha31/service-desk/actions/workflows/ci.yml/badge.svg" alt="CI"></a></p>
 
 # Service Desk — Customer & Service Request Management
 

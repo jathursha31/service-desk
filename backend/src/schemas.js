@@ -126,6 +126,18 @@ export const statusSchema = z
       ctx.addIssue({ code: 'custom', path: ['note'], message: 'A reason is required to cancel a request' });
   });
 
+export const feedbackSchema = z.object({
+  rating: z.preprocess(
+    (v) => (v === '' || v === null || v === undefined ? undefined : Number(v)),
+    z.number(msg('Rating is required', 'Rating must be a number')).int('Rating must be a whole number').min(1, 'Rating must be between 1 and 5').max(5, 'Rating must be between 1 and 5')
+  ),
+  comment: optionalText(1000),
+});
+
+export const analyticsQuerySchema = z.object({
+  days: z.coerce.number().int().refine((d) => [7, 30, 90].includes(d), 'days must be 7, 30 or 90').optional().default(30),
+});
+
 export const noteSchema = z.object({ note: required('Note', 2000) });
 
 const csvEnum = (values) =>

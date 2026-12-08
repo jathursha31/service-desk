@@ -75,11 +75,11 @@ const REQUESTS = [
   [3, 1, 'Repair', 'Generator fails to start', 'URGENT', 0, 2, [['assign', 'maya', 'arun'], ['start', 'arun'],
     ['note', 'arun', 'Ordered a replacement starter motor, arriving tomorrow.']]],
   [8, 0, 'Maintenance', 'Annual AC service', 'MEDIUM', -5, 10, [['assign', 'maya', 'nimal'], ['start', 'nimal'],
-    ['resolve', 'nimal', 'Cleaned filters and recharged gas. Unit cooling normally.']]],
+    ['resolve', 'nimal', 'Cleaned filters and recharged gas. Unit cooling normally.'], ['rate', 'maya', 5, 'Very polite technician, explained everything.']]],
   [9, 0, 'Inspection', 'Electrical safety inspection', 'HIGH', -7, 12, [['assign', 'ruwan', 'priya'], ['start', 'priya'],
-    ['resolve', 'priya', 'Inspection passed. Certificate emailed to clinic.']]],
+    ['resolve', 'priya', 'Inspection passed. Certificate emailed to clinic.'], ['rate', 'priya', 4, null]]],
   [10, 0, 'Repair', 'Kitchen sink blocked', 'MEDIUM', -3, 8, [['assign', 'maya', 'arun'], ['start', 'arun'],
-    ['resolve', 'arun', 'Cleared blockage and replaced trap seal.']]],
+    ['resolve', 'arun', 'Cleared blockage and replaced trap seal.'], ['rate', 'ruwan', 3, 'Fixed, but arrived two hours late.']]],
   [11, 0, 'Installation', 'Projector installation in lab', 'LOW', -1, 9, [['assign', 'maya', 'nimal'],
     ['reassign', 'maya', 'priya', 'Nimal is on leave this week'], ['start', 'priya'],
     ['resolve', 'priya', 'Projector mounted and tested with lab PCs.']]],
@@ -89,6 +89,26 @@ const REQUESTS = [
   [7, 1, 'Maintenance', 'Server room AC check', 'HIGH', 5, 3, [['assign', 'maya', 'nimal'], ['start', 'nimal']]],
   [5, 0, 'Other', 'Request for maintenance contract quote', 'LOW', 10, 1, []],
   [2, 0, 'Repair', 'Doorbell not working', 'LOW', 8, 0, []],
+  // Older, closed work (ids 19+) so the analytics page has a history to show.
+  [6, 0, 'Repair', 'Washing machine drain fault', 'MEDIUM', -24, 26, [['assign', 'maya', 'nimal'], ['start', 'nimal'], ['wait', 20],
+    ['resolve', 'nimal', 'Replaced drain pump.'], ['rate', 'maya', 5, 'Fast and tidy — thank you!']]],
+  [3, 0, 'Maintenance', 'Kitchen exhaust hood cleaning', 'HIGH', -22, 23, [['assign', 'maya', 'arun'], ['start', 'arun'], ['wait', 60],
+    ['resolve', 'arun', 'Degreased hood and replaced filters.'], ['rate', 'ruwan', 2, 'Took three days, kitchen was disrupted.']]],
+  [8, 0, 'Installation', 'Ceiling light installation', 'LOW', -18, 20, [['assign', 'ruwan', 'priya'], ['start', 'priya'], ['wait', 30],
+    ['resolve', 'priya', 'Installed four LED panels.'], ['rate', 'priya', 5, 'Neat wiring, very professional.']]],
+  [7, 0, 'Repair', 'Office UPS beeping', 'URGENT', -16, 17, [['assign', 'maya', 'arun'], ['start', 'arun'],
+    ['resolve', 'arun', 'Battery bank replaced.'], ['rate', 'maya', 4, 'Quick response on an urgent issue.']]],
+  [4, 0, 'Maintenance', 'Solar panel cleaning', 'LOW', -14, 15, [['assign', 'maya', 'nimal'], ['start', 'nimal'], ['wait', 40],
+    ['resolve', 'nimal', 'Panels cleaned, output back to normal.'], ['rate', 'nimal', 4, null]]],
+  [9, 0, 'Repair', 'Dental chair hydraulics', 'URGENT', -11, 12, [['assign', 'maya', 'priya'], ['start', 'priya'], ['wait', 30],
+    ['resolve', 'priya', 'Resealed hydraulic cylinder.'], ['rate', 'maya', 3, 'Worked out in the end, but took more than a day.']]],
+  [11, 0, 'Inspection', 'Lab fire extinguisher check', 'MEDIUM', -9, 10, [['assign', 'ruwan', 'nimal'], ['start', 'nimal'],
+    ['resolve', 'nimal', 'All extinguishers tagged and in date.'], ['rate', 'ruwan', 5, null]]],
+  [10, 0, 'Repair', 'Garage door motor', 'HIGH', -6, 7, [['assign', 'maya', 'arun'], ['start', 'arun'],
+    ['resolve', 'arun', 'Motor capacitor replaced.']]],
+  [1, 0, 'Maintenance', 'Display fridge defrost', 'MEDIUM', -4, 5, [['assign', 'maya', 'priya'], ['start', 'priya'], ['wait', 10],
+    ['resolve', 'priya', 'Defrosted and reset thermostat.'], ['rate', 'maya', 5, 'Saved our stock — brilliant.']]],
+  [5, 0, 'Installation', 'Barcode printer setup', 'LOW', -20, 21, [['cancel', 'maya', 'Customer bought a different model.']]],
 ];
 
 const day = 24 * 60 * 60 * 1000;
@@ -171,6 +191,10 @@ transaction(() => {
     let status = 'OPEN';
     let assignee = null;
     for (const [kind, actor, arg, extra] of steps) {
+      if (kind === 'wait') {
+        t += actor * 60 * 60 * 1000;
+        continue;
+      }
       t += (2 + Math.floor(Math.random() * 5)) * 60 * 60 * 1000; // a few hours later
       if (t > Date.now()) t = Date.now() - 60 * 1000;
       const now = at();
@@ -193,6 +217,11 @@ transaction(() => {
         db.prepare("UPDATE service_requests SET status = 'CANCELLED', cancel_reason = ?, cancelled_at = ?, updated_at = ? WHERE id = ?").run(arg, now, now, id);
         log.run('REQUEST', id, 'STATUS_CHANGED', status, 'CANCELLED', `Cancelled: ${arg}`, JSON.stringify({ note: arg }), userIds[actor], now);
         status = 'CANCELLED';
+      } else if (kind === 'rate') {
+        db.prepare('UPDATE service_requests SET satisfaction_rating = ?, satisfaction_comment = ?, rated_at = ?, rated_by = ? WHERE id = ?')
+          .run(arg, extra, now, userIds[actor], id);
+        log.run('REQUEST', id, 'FEEDBACK_RECORDED', null, null, `Customer rated the service ${arg}/5${extra ? `: ${extra}` : ''}`,
+          JSON.stringify({ rating: arg, comment: extra }), userIds[actor], now);
       } else if (kind === 'note') {
         log.run('REQUEST', id, 'NOTE_ADDED', null, null, arg, null, userIds[actor], now);
       }

@@ -146,6 +146,8 @@
           "event": [{ "listen": "test", "script": { "exec": ["pm.test('422', () => pm.response.to.have.status(422));"] } }],
           "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/requests/{{requestId}}/status", "body": { "mode": "raw", "raw": "{ \"status\": \"CANCELLED\", \"note\": \"late\" }" } }
         },
+        { "name": "9b. Staff records customer feedback (201)", "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{staffToken}}", "type": "string" }] }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/requests/{{requestId}}/feedback", "body": { "mode": "raw", "raw": "{ \"rating\": 5, \"comment\": \"Quick and friendly\" }" } } },
+        { "name": "9c. Second rating is refused (409)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/requests/{{requestId}}/feedback", "body": { "mode": "raw", "raw": "{ \"rating\": 1 }" } } },
         { "name": "10. Request with full history", "request": { "method": "GET", "url": "{{baseUrl}}/requests/{{requestId}}" } }
       ]
     },
@@ -168,6 +170,7 @@
     {
       "name": "Dashboard & activity",
       "item": [
+        { "name": "Analytics, last 30 days", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/analytics?days=30", "host": ["{{baseUrl}}"], "path": ["analytics"], "query": [{ "key": "days", "value": "30" }] } } },
         { "name": "Dashboard (manager)", "request": { "method": "GET", "url": "{{baseUrl}}/dashboard" } },
         { "name": "Dashboard (staff)", "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{staffToken}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/dashboard" } },
         { "name": "Activity feed", "request": { "method": "GET", "url": "{{baseUrl}}/activity?page=1&pageSize=25" } },

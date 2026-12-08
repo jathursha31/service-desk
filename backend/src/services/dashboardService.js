@@ -1,6 +1,7 @@
 import { db } from '../db/index.js';
 import { PRIORITIES, ROLES, STATUSES } from '../domain/workflow.js';
 import { scopeFor } from './requestService.js';
+import { slaFor } from '../domain/sla.js';
 import * as activity from './activityService.js';
 
 /** Counts by status and priority, plus workload and recent activity. Staff see only their own requests. */
@@ -31,8 +32,15 @@ export function summary(user) {
     )
     .get(...scope.params, today).n;
 
+  const openRows = db
+    .prepare(`SELECT priority, status, created_at FROM service_requests r WHERE ${scope.sql} AND r.status NOT IN ('RESOLVED','CANCELLED')`)
+    .all(...scope.params);
+  const slaStates = openRows.map((r) => slaFor({ priority: r.priority, status: r.status, createdAt: r.created_at }).state);
+
   const result = {
     totals: {
+      slaBreached: slaStates.filter((s) => s === 'BREACHED').length,
+      slaAtRisk: slaStates.filter((s) => s === 'AT_RISK').length,
       requests: total,
       active: byStatus.OPEN + byStatus.ASSIGNED + byStatus.IN_PROGRESS,
       unassigned: byStatus.OPEN,

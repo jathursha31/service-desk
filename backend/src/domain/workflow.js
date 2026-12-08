@@ -51,6 +51,11 @@ export function canPerform(user, request, toStatus) {
   return false;
 }
 
+/** Customer feedback: once, on a resolved request, by its technician or a manager. */
+export function canRecordFeedback(user, request) {
+  return request.status === 'RESOLVED' && request.satisfaction_rating == null && canWork(user, request);
+}
+
 /** Actions the UI should offer this user for this request. */
 export function allowedActions(user, request) {
   const actions = [];
@@ -61,5 +66,6 @@ export function allowedActions(user, request) {
   if (canTransition(s, 'IN_PROGRESS') && canPerform(user, request, 'IN_PROGRESS')) actions.push('start');
   if (canTransition(s, 'RESOLVED') && canPerform(user, request, 'RESOLVED')) actions.push('resolve');
   if (canTransition(s, 'CANCELLED') && canPerform(user, request, 'CANCELLED')) actions.push('cancel');
+  if (canRecordFeedback(user, request)) actions.push('feedback');
   return actions;
 }

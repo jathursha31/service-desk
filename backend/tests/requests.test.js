@@ -27,7 +27,7 @@ test('complete lifecycle: OPEN → ASSIGNED → IN_PROGRESS → RESOLVED with fu
   assert.equal(resolved.body.status, 'RESOLVED');
   assert.equal(resolved.body.resolutionNote, 'Replaced the thermostat');
   assert.ok(resolved.body.resolvedAt);
-  assert.deepEqual(resolved.body.allowedActions, ['note'], 'a resolved request only accepts notes');
+  assert.deepEqual(resolved.body.allowedActions, ['note', 'feedback'], 'a resolved request only accepts notes and customer feedback');
 
   // History is newest first and records actor + timestamp for every change.
   const history = [...resolved.body.history].reverse();

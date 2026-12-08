@@ -130,6 +130,12 @@ Rules: name, email, phone and at least one address (line1, city, country) are re
 | POST | `/requests/:id/assign` | Manager. `{ assigneeId, note? }`. Assignee must be an active STAFF user |
 | POST | `/requests/:id/status` | `{ status: "IN_PROGRESS" \| "RESOLVED" \| "CANCELLED", note }` — `note` required for RESOLVED and CANCELLED |
 | POST | `/requests/:id/notes` | `{ note }` — adds a note to the history |
+| POST | `/requests/:id/feedback` | `201`. `{ rating: 1–5, comment? }` — customer satisfaction, by the assignee or a manager, **resolved requests only** (`422` otherwise), **once** (`409 FEEDBACK_EXISTS`) |
+
+Every request also carries:
+
+- `sla` — `{ state, targetHours, dueAt, remainingHours?, elapsedHours }`, where `state` is `ON_TRACK`, `AT_RISK` (last 25% of the window), `BREACHED`, `MET` or `MISSED`; `null` when cancelled. Targets: URGENT 24 h, HIGH 48 h, MEDIUM 120 h, LOW 240 h, counted from creation to resolution.
+- `feedback` — `{ rating, comment, recordedAt, recordedBy }` or `null`.
 
 ```json
 POST /requests
@@ -166,5 +172,6 @@ Example response (shortened):
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/dashboard` | `totals` (requests, active, unassigned, overdue, customers*), `byStatus`, `byPriority`, `activeByPriority`, `matrix[status][priority]`, `workload`* per staff, `recentActivity`. *Manager only. Staff figures cover only their requests |
+| GET | `/dashboard` | `totals` (requests, active, unassigned, overdue, slaBreached, slaAtRisk, customers*), `byStatus`, `byPriority`, `activeByPriority`, `matrix[status][priority]`, `workload`* per staff, `recentActivity`. *Manager only. Staff figures cover only their requests |
+| GET | `/analytics` | Query: `days` = 7, 30 (default) or 90. `totals` (created, resolved, avg/median resolution hours, SLA compliance %, open breached / at risk, avg rating), `trend` per day, `byPriority` (avg hours vs target, compliance), `byCategory`, `satisfaction.distribution`, `recentFeedback`, `attention` (open work at risk or breached), `team`* per technician. *Manager only; staff see their own work |
 | GET | `/activity` | Query: `entityType` (`REQUEST`/`CUSTOMER`), `actorId`, `page`, `pageSize` |

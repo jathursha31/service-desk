@@ -6,9 +6,11 @@ import {
   canPerform,
   canTransition,
   canView,
+  canRecordFeedback,
   canWork,
   isFinal,
 } from '../domain/workflow.js';
+import { slaFor } from '../domain/sla.js';
 import * as activity from './activityService.js';
 
 const SELECT = `
@@ -18,13 +20,15 @@ const SELECT = `
          a.label AS address_label, a.line1 AS address_line1, a.line2 AS address_line2, a.city AS address_city,
          a.state AS address_state, a.postal_code AS address_postal_code, a.country AS address_country,
          au.name AS assignee_name, au.email AS assignee_email,
-         cu.name AS creator_name
+         cu.name AS creator_name,
+         rb.name AS rater_name
   FROM service_requests r
   JOIN customers c ON c.id = r.customer_id
   JOIN categories cat ON cat.id = r.category_id
   JOIN customer_addresses a ON a.id = r.address_id
   LEFT JOIN users au ON au.id = r.assigned_to
   JOIN users cu ON cu.id = r.created_by
+  LEFT JOIN users rb ON rb.id = r.rated_by
 `;
 
 function toDto(r, user) {
@@ -56,6 +60,10 @@ function toDto(r, user) {
     updatedAt: r.updated_at,
     resolvedAt: r.resolved_at,
     cancelledAt: r.cancelled_at,
+    sla: slaFor({ priority: r.priority, status: r.status, createdAt: r.created_at, resolvedAt: r.resolved_at }),
+    feedback: r.satisfaction_rating
+      ? { rating: r.satisfaction_rating, comment: r.satisfaction_comment, recordedAt: r.rated_at, recordedBy: { id: r.rated_by, name: r.rater_name } }
+      : null,
     allowedActions: user ? allowedActions(user, r) : undefined,
   };
 }
@@ -373,5 +381,37 @@ export function addNote(id, { note }, user) {
       actorId: user.id,
     })
   );
+  return getById(id, user);
+}
+
+/** Records the customer's satisfaction rating (1–5) for a resolved request. Once only. */
+export function recordFeedback(id, { rating, comment }, user) {
+  const row = loadVisible(id, user);
+  if (!canWork(user, row)) throw forbidden('Only the assigned staff member or a manager can record feedback');
+  if (row.status !== 'RESOLVED') {
+    throw unprocessable('Feedback can only be recorded for resolved requests', 'INVALID_STATE', { status: row.status });
+  }
+  if (row.satisfaction_rating != null || !canRecordFeedback(user, row)) {
+    throw conflict('Feedback has already been recorded for this request', 'FEEDBACK_EXISTS');
+  }
+  transaction(() => {
+    const now = nowIso();
+    const result = db
+      .prepare(
+        `UPDATE service_requests SET satisfaction_rating = ?, satisfaction_comment = ?, rated_at = ?, rated_by = ?
+         WHERE id = ? AND satisfaction_rating IS NULL AND status = 'RESOLVED'`
+      )
+      .run(rating, comment || null, now, user.id, row.id);
+    if (result.changes === 0) throw conflict('Feedback has already been recorded for this request', 'FEEDBACK_EXISTS');
+    activity.record({
+      entityType: 'REQUEST',
+      entityId: row.id,
+      action: 'FEEDBACK_RECORDED',
+      message: `Customer rated the service ${rating}/5${comment ? `: ${comment}` : ''}`,
+      metadata: { rating, comment: comment || null },
+      actorId: user.id,
+      at: now,
+    });
+  });
   return getById(id, user);
 }

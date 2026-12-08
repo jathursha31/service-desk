@@ -10,6 +10,8 @@ import * as customers from '../services/customerService.js';
 import * as requests from '../services/requestService.js';
 import * as dashboard from '../services/dashboardService.js';
 import * as activity from '../services/activityService.js';
+import * as analytics from '../services/analyticsService.js';
+import { SLA_HOURS } from '../domain/sla.js';
 import { PRIORITIES, STATUSES, TRANSITIONS } from '../domain/workflow.js';
 
 export const router = Router();
@@ -51,7 +53,7 @@ router.get('/auth/me', (req, res) => res.json({ user: req.user }));
 
 router.get('/meta', (_req, res) => {
   const categories = db.prepare('SELECT id, name, description FROM categories WHERE is_active = 1 ORDER BY name').all();
-  res.json({ statuses: STATUSES, priorities: PRIORITIES, transitions: TRANSITIONS, categories });
+  res.json({ statuses: STATUSES, priorities: PRIORITIES, transitions: TRANSITIONS, slaHours: SLA_HOURS, categories });
 });
 
 router.get('/users', requireRole(MANAGER), (req, res) => {
@@ -129,11 +131,15 @@ router.post('/requests/:id/assign', (req, res) =>
 router.post('/requests/:id/status', (req, res) =>
   res.json(requests.changeStatus(idOf(req), parse(S.statusSchema, req.body), req.user))
 );
+router.post('/requests/:id/feedback', (req, res) =>
+  res.status(201).json(requests.recordFeedback(idOf(req), parse(S.feedbackSchema, req.body), req.user))
+);
 router.post('/requests/:id/notes', (req, res) =>
   res.status(201).json(requests.addNote(idOf(req), parse(S.noteSchema, req.body), req.user))
 );
 
 // ---------- Dashboard & activity ----------
 
+router.get('/analytics', (req, res) => res.json(analytics.report(req.user, parse(S.analyticsQuerySchema, req.query))));
 router.get('/dashboard', (req, res) => res.json(dashboard.summary(req.user)));
 router.get('/activity', (req, res) => res.json(activity.list(req.user, parse(S.activityQuerySchema, req.query))));

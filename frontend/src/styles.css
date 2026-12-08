@@ -141,8 +141,12 @@ kbd {
 }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 1.12rem; font-weight: 600; color: var(--text) !important; padding: 2px 10px 22px; letter-spacing: -0.02em; }
 .brand b { font-weight: 800; }
-.logo { display: inline-grid; place-items: center; border-radius: 9px; box-shadow: 0 6px 18px -6px rgba(201, 162, 74, 0.7); }
-.logo-check { stroke-dasharray: 24; stroke-dashoffset: 24; animation: draw 0.9s 0.2s var(--ease) forwards; }
+.logo { display: inline-grid; place-items: center; border-radius: 9px; box-shadow: 0 6px 18px -6px rgba(13, 63, 48, 0.55), 0 2px 6px -2px rgba(201, 162, 74, 0.5); }
+.logo-anim .logo-band { stroke-dasharray: 32; stroke-dashoffset: 32; animation: draw 0.8s 0.1s var(--ease) forwards; }
+.logo-anim .logo-cup { transform-box: fill-box; transform-origin: center; transform: scale(0); animation: logo-pop 0.45s 0.55s var(--ease) forwards; }
+.logo-anim .logo-check { stroke-dasharray: 12; stroke-dashoffset: 12; animation: draw 0.6s 0.85s var(--ease) forwards; }
+@keyframes logo-pop { to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .logo-anim .logo-band, .logo-anim .logo-check { stroke-dashoffset: 0; } .logo-anim .logo-cup { transform: none; } }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 
 .sidebar nav { position: relative; display: flex; flex-direction: column; gap: 2px; }

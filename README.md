@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/brand/logo-lockup.svg" alt="ServiceDesk" width="300"></p>
+
 # Service Desk — Customer & Service Request Management
 
 A web app for a service company to register customers, log incoming service requests, assign them to staff and track them from **Open** to **Resolved**, with a dashboard and a full activity history.
@@ -305,7 +307,7 @@ frontend/
   src/components/   Layout, CommandPalette, Notifications, Sla (badges, meter, stars), Toast, Icon, AddressFields, ui (badges, avatar, count-up, skeleton, modal)
   src/styles.css    design system: tokens, light/dark themes, motion
   src/lib/          api client, auth context, theme, hooks
-docs/  API.md, postman_collection.json, test-results.txt, demo-lifecycle-output.txt, screenshots/
+docs/  API.md, postman_collection.json, test-results.txt, demo-lifecycle-output.txt, screenshots/, brand/ (logo)
 scripts/capture-screenshots.mjs
 Dockerfile, docker-compose.yml, docker-entrypoint.sh   container build and first-start setup
 .github/workflows/ci.yml                               CI pipeline

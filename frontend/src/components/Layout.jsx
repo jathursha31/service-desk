@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import { useTheme } from '../lib/theme.js';
@@ -17,18 +17,27 @@ const NAV = [
   ['/activity', 'Activity', 'activity'],
 ];
 
-export function Logo({ size = 30 }) {
+/**
+ * Brand mark: a support headset (the service desk) around a check (the job done) —
+ * "from first call to fixed". Emerald tile, brass ear cups.
+ */
+export function Logo({ size = 30, animate = true }) {
+  const uid = useId().replace(/:/g, '');
+  const bg = `lbg${uid}`, gold = `lgo${uid}`, shine = `lsh${uid}`;
   return (
-    <span className="logo" style={{ width: size, height: size }}>
+    <span className={`logo${animate ? ' logo-anim' : ''}`} style={{ width: size, height: size }}>
       <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true">
         <defs>
-          <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#1f7a5a" />
-            <stop offset="1" stopColor="#c9a24a" />
-          </linearGradient>
+          <linearGradient id={bg} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#1f7a5a" /><stop offset="1" stopColor="#0d3f30" /></linearGradient>
+          <linearGradient id={gold} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#e6c77a" /><stop offset="1" stopColor="#b8893a" /></linearGradient>
+          <linearGradient id={shine} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".22" /><stop offset=".5" stopColor="#fff" stopOpacity="0" /></linearGradient>
         </defs>
-        <rect width="32" height="32" rx="9" fill="url(#lg)" />
-        <path d="M9 16.5l4.5 4.5L23 11.5" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" className="logo-check" />
+        <rect width="32" height="32" rx="9" fill={`url(#${bg})`} />
+        <rect width="32" height="32" rx="9" fill={`url(#${shine})`} />
+        <path className="logo-band" d="M8 18.5v-2.5a8 8 0 0 1 16 0v2.5" fill="none" stroke="#f4efe3" strokeWidth="2.2" strokeLinecap="round" />
+        <rect className="logo-cup" x="5.6" y="16.4" width="4.6" height="7" rx="2.1" fill={`url(#${gold})`} />
+        <rect className="logo-cup" x="21.8" y="16.4" width="4.6" height="7" rx="2.1" fill={`url(#${gold})`} />
+        <path className="logo-check" d="M12.6 18.2l2.5 2.5 4.6-5" fill="none" stroke="#f4efe3" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </span>
   );

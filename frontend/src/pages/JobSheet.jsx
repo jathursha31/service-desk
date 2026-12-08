@@ -43,7 +43,7 @@ export default function JobSheet() {
 
       <article className="sheet">
         <header className="sheet-head">
-          <div className="sheet-brand"><Logo size={34} /><div><strong>ServiceDesk</strong><span>Field job sheet</span></div></div>
+          <div className="sheet-brand"><Logo size={34} animate={false} /><div><strong>ServiceDesk</strong><span>Field job sheet</span></div></div>
           <div className="sheet-ref">
             <span>Reference</span>
             <strong>{r.reference}</strong>

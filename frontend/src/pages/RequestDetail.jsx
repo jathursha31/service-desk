@@ -7,6 +7,7 @@ import { Avatar, ErrorBanner, Field, Modal, PriorityBadge, Skeleton, StatusBadge
 import { useToast } from '../components/Toast.jsx';
 import Icon from '../components/Icon.jsx';
 import { ActivityList } from './Dashboard.jsx';
+import { SlaMeter, Stars } from '../components/Sla.jsx';
 
 const FLOW = ['OPEN', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED'];
 const FLOW_ICON = { OPEN: 'inbox', ASSIGNED: 'userPlus', IN_PROGRESS: 'play', RESOLVED: 'check' };
@@ -37,7 +38,7 @@ export default function RequestDetail() {
   const { isManager } = useAuth();
   const toast = useToast();
   const req = useLoad(() => api(`/requests/${id}`), [id]);
-  const [dialog, setDialogState] = useState(null); // 'assign' | 'resolve' | 'cancel' | 'edit' | 'start'
+  const [dialog, setDialogState] = useState(null); // 'assign' | 'resolve' | 'cancel' | 'edit' | 'start' | 'feedback'
   const [note, setNote] = useState('');
   const [actionError, setActionError] = useState(null);
   const setDialog = (d) => {
@@ -100,7 +101,9 @@ export default function RequestDetail() {
           {can('assign') && <button className="btn" onClick={() => setDialog('assign')}><Icon name="userPlus" size={15} /> {r.assignee ? 'Reassign' : 'Assign'}</button>}
           {can('start') && <button className="btn btn-primary" onClick={() => setDialog('start')}><Icon name="play" size={15} /> Start work</button>}
           {can('resolve') && <button className="btn btn-success" onClick={() => setDialog('resolve')}><Icon name="check" size={15} strokeWidth={2.6} /> Resolve</button>}
+          {can('feedback') && <button className="btn btn-gold" onClick={() => setDialog('feedback')}><Icon name="star" size={15} /> Record feedback</button>}
           {can('cancel') && <button className="btn btn-ghost danger" onClick={() => setDialog('cancel')}><Icon name="ban" size={15} /> Cancel</button>}
+          <Link className="btn btn-ghost" to={`/requests/${r.id}/print`} target="_blank" title="Printable job sheet"><Icon name="printer" size={15} /> Job sheet</Link>
         </div>
       </header>
       <ErrorBanner error={dialog ? null : actionError} />
@@ -115,6 +118,7 @@ export default function RequestDetail() {
             </li>
           ))}
         </ol>
+        {r.status !== 'CANCELLED' && <SlaMeter sla={r.sla} />}
         {r.status === 'CANCELLED' && (
           <div className="cancel-banner"><Icon name="ban" /> Cancelled {fmtDateTime(r.cancelledAt)} — {r.cancelReason}</div>
         )}
@@ -131,6 +135,9 @@ export default function RequestDetail() {
             <dd>{r.assignee ? <span className="person"><Avatar name={r.assignee.name} size={26} />{r.assignee.name}</span> : <span className="muted">Unassigned</span>}</dd>
             <dt><Icon name="plus" size={14} /> Created</dt><dd>{fmtDateTime(r.createdAt)}<div className="muted small">by {r.createdBy.name}</div></dd>
             <dt><Icon name="clock" size={14} /> Last update</dt><dd>{fmtDateTime(r.updatedAt)}</dd>
+            {r.feedback && (<><dt><Icon name="star" size={14} /> Customer rating</dt><dd>
+              <Stars value={r.feedback.rating} size={16} />{r.feedback.comment && <div className="feedback-quote">“{r.feedback.comment}”</div>}
+              <div className="muted small">Recorded by {r.feedback.recordedBy.name} · {fmtDateTime(r.feedback.recordedAt)}</div></dd></>)}
             {r.resolutionNote && (<><dt><Icon name="check" size={14} /> Resolution</dt><dd className="pre">{r.resolutionNote}<div className="muted small">{fmtDateTime(r.resolvedAt)}</div></dd></>)}
           </dl>
         </div>
@@ -166,6 +173,7 @@ export default function RequestDetail() {
 
       {dialog === 'assign' && <AssignDialog r={r} onClose={() => setDialog(null)} run={run} error={actionError} />}
       {dialog === 'edit' && <EditDialog r={r} onClose={() => setDialog(null)} run={run} error={actionError} />}
+      {dialog === 'feedback' && <FeedbackDialog r={r} onClose={() => setDialog(null)} run={run} error={actionError} />}
       {['start', 'resolve', 'cancel'].includes(dialog) && (
         <StatusDialog kind={dialog} r={r} onClose={() => setDialog(null)} run={run} error={actionError} isManager={isManager} />
       )}
@@ -201,6 +209,33 @@ export function AssignDialog({ r, onClose, run, error }) {
         <div className="form-actions">
           <button type="button" className="btn btn-ghost" onClick={onClose}>Close</button>
           <button className="btn btn-primary">Assign</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+export function FeedbackDialog({ r, onClose, run, error }) {
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState('');
+  const submit = (e) => {
+    e.preventDefault();
+    run(() => api(`/requests/${r.id}/feedback`, { method: 'POST', body: { rating: rating || undefined, comment } }), 'Feedback recorded — thank you!');
+  };
+  return (
+    <Modal title="Customer feedback" icon="star" onClose={onClose}>
+      <form onSubmit={submit} noValidate>
+        <ErrorBanner error={error} />
+        <p className="muted">How satisfied was <strong>{r.customer.name}</strong> with this job? Feedback can be recorded once.</p>
+        <Field label="Rating" error={error?.fieldErrors?.rating} required>
+          <Stars value={rating} onChange={setRating} size={30} />
+        </Field>
+        <Field label="Customer's comment (optional)" error={error?.fieldErrors?.comment}>
+          <textarea rows={3} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="What did the customer say?" />
+        </Field>
+        <div className="form-actions">
+          <button type="button" className="btn btn-ghost" onClick={onClose}>Close</button>
+          <button className="btn btn-gold" disabled={!rating}><Icon name="star" size={15} /> Save feedback</button>
         </div>
       </form>
     </Modal>

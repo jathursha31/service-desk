@@ -6,6 +6,7 @@ import { fmtDate, label, todayIso, useLoad } from '../lib/hooks.js';
 import { Avatar, ErrorBanner, PriorityBadge, Skeleton } from '../components/ui.jsx';
 import { useToast } from '../components/Toast.jsx';
 import Icon from '../components/Icon.jsx';
+import { SlaBadge } from '../components/Sla.jsx';
 import { STATUS_COLOR } from './Dashboard.jsx';
 import { AssignDialog, StatusDialog, celebrate } from './RequestDetail.jsx';
 
@@ -164,6 +165,7 @@ export default function Board() {
                       </div>
                       <div className="kcard-title">{c.title}</div>
                       <div className="muted small">{c.customer.name} · {c.address.city}</div>
+                      {!['RESOLVED', 'CANCELLED'].includes(c.status) && <div className="kcard-sla"><SlaBadge sla={c.sla} hideOnTrack /></div>}
                       <div className="kcard-foot">
                         <span className={`small ${late ? 'late' : 'muted'}`}><Icon name={late ? 'clock' : 'calendar'} size={12} /> {fmtDate(c.preferredDate)}</span>
                         {c.assignee ? <Avatar name={c.assignee.name} size={24} /> : <span className="kunassigned" title="Unassigned" aria-label="Unassigned"><Icon name="userPlus" size={12} /></span>}

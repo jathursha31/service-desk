@@ -13,6 +13,7 @@ const NAV = [
   ['/board', 'Board', 'board'],
   ['/calendar', 'Calendar', 'calendar'],
   ['/customers', 'Customers', 'customers'],
+  ['/analytics', 'Analytics', 'chart'],
   ['/activity', 'Activity', 'activity'],
 ];
 

@@ -127,6 +127,17 @@ try {
   await shot('17-board');
   await go('/calendar');
   await shot('18-calendar');
+  // Analytics, customer feedback and the printable job sheet
+  await go('/analytics');
+  await shot('21-analytics');
+  await go('/requests/26');
+  await evaluate("[...document.querySelectorAll('button')].find((b) => b.textContent.includes('Record feedback')).click()");
+  await sleep(500);
+  await evaluate("document.querySelectorAll('.modal .stars button')[4].click()");
+  await sleep(400);
+  await shot('22-feedback-dialog', false);
+  await go('/requests/13/print');
+  await shot('23-job-sheet');
   // Dark theme
   await evaluate("localStorage.setItem('sd_theme', 'dark')");
   await go('/');

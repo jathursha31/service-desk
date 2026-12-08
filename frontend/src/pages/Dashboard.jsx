@@ -52,6 +52,7 @@ export default function Dashboard() {
         <Kpi label="Total requests" value={t.requests} icon="requests" color="#14553f" to="/requests" />
         <Kpi label="Active" value={t.active} icon="zap" color="#2f7ea1" to="/requests?status=OPEN,ASSIGNED,IN_PROGRESS" />
         <Kpi label="Waiting for assignment" value={t.unassigned} icon="inbox" color="#b8893a" to="/requests?status=OPEN" />
+        <Kpi label="Past SLA target" value={t.slaBreached} icon="target" color="#8a5a83" to="/analytics" />
         <Kpi label="Past preferred date" value={t.overdue} icon="clock" color="#c0412b" to="/requests?status=OPEN,ASSIGNED,IN_PROGRESS&sort=preferredDate" />
         {isManager && <Kpi label="Customers" value={t.customers} icon="customers" color="#1f8a5b" to="/customers" />}
       </section>
@@ -253,6 +254,7 @@ const ACTION_STYLE = {
   REQUEST_REASSIGNED: ['userPlus', '#a0708f'],
   REQUEST_UPDATED: ['edit', '#857d6c'],
   NOTE_ADDED: ['message', '#3d8f9e'],
+  FEEDBACK_RECORDED: ['star', '#b8893a'],
   CUSTOMER_CREATED: ['user', '#1f8a5b'],
   CUSTOMER_UPDATED: ['edit', '#857d6c'],
   CUSTOMER_DELETED: ['trash', '#c0412b'],

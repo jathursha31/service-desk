@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth.jsx';
 import { fmtDate, label, todayIso, useLoad } from '../lib/hooks.js';
 import { Avatar, Empty, ErrorBanner, Pagination, PriorityBadge, Skeleton, StatusBadge } from '../components/ui.jsx';
 import Icon from '../components/Icon.jsx';
+import { SlaBadge } from '../components/Sla.jsx';
 import { STATUS_COLOR } from './Dashboard.jsx';
 
 const STATUSES = ['OPEN', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CANCELLED'];
@@ -122,7 +123,7 @@ export default function Requests() {
           <div className="table-wrap">
             <table className={`table clickable ${loading ? 'is-loading' : ''}`} key={JSON.stringify(q)}>
               <thead>
-                <tr><th>Ref</th><th>Request</th><th>Customer</th><th>Status</th><th>Priority</th><th>Assignee</th><th>Appointment</th><th /></tr>
+                <tr><th>Ref</th><th>Request</th><th>Customer</th><th>Status</th><th>Priority</th><th>Assignee</th><th>Appointment</th><th>SLA</th><th /></tr>
               </thead>
               <tbody>
                 {data.data.map((r) => {
@@ -138,6 +139,7 @@ export default function Requests() {
                       <td className={`nowrap small ${late ? 'late' : ''}`} title={late ? 'Preferred date has passed' : ''}>
                         {late && <Icon name="clock" size={13} />} {fmtDate(r.preferredDate)}
                       </td>
+                      <td className="nowrap"><SlaBadge sla={r.sla} /></td>
                       <td className="num"><Icon name="arrowRight" size={16} className="row-arrow" /></td>
                     </tr>
                   );
